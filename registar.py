@@ -1,3 +1,4 @@
+
 """Registrar za registraciju i pronalaženje VoIP korisnika.
 
 Registrar obrađuje REGISTER i LOOKUP zahtjeve preko TCP-a.
@@ -40,10 +41,7 @@ from contextlib import closing
 from sip import SIPMessage
 
 # US-07: Uvoz vremenskog ogranicenja
-try:
-    from timeouts import SOCKET_TIMEOUT
-except ImportError:
-    SOCKET_TIMEOUT = 5
+from timeouts import SOCKET_TIMEOUT
 
 
 # Loopback adresa omogućava testiranje na jednom računaru.
@@ -85,7 +83,6 @@ class RegistrarServer:
         self.port = port
         self.db_path = db_path
         self.create_table()
-        self.active_users = {}
 
         # Dodavanje podržane komande ne zahtijeva proširivanje
         # if/elif lanca. Svaki handler ima isti način pozivanja.
@@ -193,8 +190,6 @@ class RegistrarServer:
         username = message.headers.get("From")
         reply_to = message.headers.get("Reply-To")
 
-        
-
         if not username or not reply_to:
             return self.create_response(
                 message,
@@ -202,7 +197,6 @@ class RegistrarServer:
                 {"Message": "Nedostaje From ili Reply-To"},
             )
 
-        self.active_users[username] = reply_to
         self.save_user(username, reply_to)
 
         print(
@@ -217,7 +211,7 @@ class RegistrarServer:
         )
 
     def handle_lookup(self, message):
-        """Pronađi prijavljenu adresu ciljnog korisnika. 
+        """Pronađi prijavljenu adresu ciljnog korisnika.
 
         Registrar vraća adresu iz evidencije. Ne pokušava
         uspostaviti vezu s klijentom niti provjeriti zauzetost.
@@ -241,7 +235,7 @@ class RegistrarServer:
                 {"Message": "Nedostaje To"},
             )
 
-        address = self.active_users.get(target)
+        address = self.find_user(target)
 
         if address is None:
             print(
@@ -373,6 +367,7 @@ class RegistrarServer:
                                 f"[REGISTRAR] Timeout: "
                                 f"Klijent {address} ne odgovara."
                             )
+
                         except (
                             OSError,
                             UnicodeError,
