@@ -1,12 +1,11 @@
-
 """Registrar za registraciju i pronalaženje VoIP korisnika.
 
 Registrar obrađuje REGISTER i LOOKUP zahtjeve preko TCP-a.
 Nakon pronalaska korisnika, signalizacija poziva odvija se
 direktno između klijenata.
 
-Registracije se čuvaju samo u memoriji i gube se nakon gašenja
-procesa. Registrovana adresa ne potvrđuje da je klijent još
+Registracije se trajno čuvaju u SQLite bazi registar.db i ostaju
+dostupne nakon ponovnog pokretanja servera. Registrovana adresa ne potvrđuje da je klijent još
 uvijek dostupan.
 
 Zavisnost:
@@ -33,12 +32,18 @@ Pokretanje:
     python registar.py
 """
 
+import os
 import socket
+import sqlite3
+from contextlib import closing
 
 from sip import SIPMessage
 
 # US-07: Uvoz vremenskog ogranicenja
-from timeouts import SOCKET_TIMEOUT
+try:
+    from timeouts import SOCKET_TIMEOUT
+except ImportError:
+    SOCKET_TIMEOUT = 5
 
 
 # Loopback adresa omogućava testiranje na jednom računaru.
@@ -46,6 +51,7 @@ from timeouts import SOCKET_TIMEOUT
 # i adrese koje koriste klijenti.
 HOST = "127.0.0.1"
 PORT = 5060
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "registar.db")
 
 
 class RegistrarServer:
@@ -61,23 +67,24 @@ class RegistrarServer:
     Attributes:
         host (str): IPv4 adresa na kojoj registrar sluša.
         port (int): TCP port registrara.
-        active_users (dict): Preslikavanje korisničkog imena
-            u prijavljenu adresu oblika ip:port. Naziv je
-            zadržan iz ranije verzije; ne označava provjerenu
-            dostupnost korisnika.
+        db_path (str): Putanja do SQLite baze s korisničkim
+            imenima i adresama oblika ip:port.
         handlers (dict): Preslikavanje komande u vezanu metodu
             koja prima zahtjev i vraća odgovor.
     """
 
-    def __init__(self, host=HOST, port=PORT):
-        """Pripremi registrar bez otvaranja mrežnog soketa.
+    def __init__(self, host=HOST, port=PORT, db_path=DB_PATH):
+        """Pripremi bazu i registrar bez otvaranja mrežnog soketa.
 
         Args:
             host (str): Lokalna adresa za vezivanje servera.
             port (int): TCP port za prijem zahtjeva.
+            db_path (str): Putanja do SQLite baze.
         """
         self.host = host
         self.port = port
+        self.db_path = db_path
+        self.create_table()
         self.active_users = {}
 
         # Dodavanje podržane komande ne zahtijeva proširivanje
@@ -86,6 +93,36 @@ class RegistrarServer:
             "REGISTER": self.handle_register,
             "LOOKUP": self.handle_lookup,
         }
+
+    def execute(self, query, parameters=()):
+        """Izvrši SQL upit, potvrdi izmjene i vrati prvi red."""
+        with closing(sqlite3.connect(self.db_path)) as db:
+            with db:
+                return db.execute(query, parameters).fetchone()
+
+    def create_table(self):
+        """Kreiraj tabelu korisnika ako ne postoji."""
+        self.execute(
+            "CREATE TABLE IF NOT EXISTS korisnici ("
+            "username TEXT PRIMARY KEY, "
+            "adresa TEXT NOT NULL)"
+        )
+
+    def save_user(self, username, address):
+        """Upiši korisnika ili ažuriraj njegovu adresu."""
+        self.execute(
+            "INSERT OR REPLACE INTO korisnici (username, adresa) "
+            "VALUES (?, ?)",
+            (username, address),
+        )
+
+    def find_user(self, username):
+        """Vrati adresu korisnika ili None ako ne postoji."""
+        row = self.execute(
+            "SELECT adresa FROM korisnici WHERE username = ?",
+            (username,),
+        )
+        return row[0] if row else None
 
     def create_response(self, request, command, extra_headers=None):
         """Kreiraj odgovor povezan s primljenim zahtjevom.
@@ -156,6 +193,8 @@ class RegistrarServer:
         username = message.headers.get("From")
         reply_to = message.headers.get("Reply-To")
 
+        
+
         if not username or not reply_to:
             return self.create_response(
                 message,
@@ -164,14 +203,11 @@ class RegistrarServer:
             )
 
         self.active_users[username] = reply_to
+        self.save_user(username, reply_to)
 
         print(
             f"[REGISTRAR] Registrovan korisnik: {username} "
             f"sa adrese {reply_to}"
-        )
-        print(
-            f"[REGISTRAR] Registrovani korisnici: "
-            f"{self.active_users}"
         )
 
         return self.create_response(
@@ -181,7 +217,7 @@ class RegistrarServer:
         )
 
     def handle_lookup(self, message):
-        """Pronađi prijavljenu adresu ciljnog korisnika.
+        """Pronađi prijavljenu adresu ciljnog korisnika. 
 
         Registrar vraća adresu iz evidencije. Ne pokušava
         uspostaviti vezu s klijentom niti provjeriti zauzetost.
@@ -337,11 +373,11 @@ class RegistrarServer:
                                 f"[REGISTRAR] Timeout: "
                                 f"Klijent {address} ne odgovara."
                             )
-
                         except (
                             OSError,
                             UnicodeError,
                             ValueError,
+                            sqlite3.Error,
                         ) as error:
                             print(
                                 f"[REGISTRAR] Greška pri obradi "
