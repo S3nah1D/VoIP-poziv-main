@@ -8,7 +8,7 @@ SAMPLES_PER_PACKET = 160
 
 
 def obradi_wav(ulazni_wav, izlazni_wav, enkodiraj, dekodiraj):
-        """Učitaj 8 kHz mono WAV sa 16-bitnim PCM uzorcima i snimi obrađeni signal.
+    """Učitaj 8 kHz mono WAV sa 16-bitnim PCM uzorcima i snimi obrađeni signal.
 
     Signal se dijeli na pakete od 160 uzoraka (20 ms). Svaki paket
     prolazi kroz proslijeđene funkcije enkodera i dekodera. Ako je
