@@ -1,3 +1,4 @@
+
 """Registrar za registraciju i pronalaženje VoIP korisnika.
 
 Registrar obrađuje REGISTER i LOOKUP zahtjeve preko TCP-a.
@@ -35,6 +36,9 @@ Pokretanje:
 import socket
 
 from sip import SIPMessage
+
+# US-07: Uvoz vremenskog ogranicenja
+from timeouts import SOCKET_TIMEOUT
 
 
 # Loopback adresa omogućava testiranje na jednom računaru.
@@ -321,7 +325,19 @@ class RegistrarServer:
 
                     with connection:
                         try:
+                            # US-07: Vremensko ogranicenje
+                            # prijema i slanja podataka
+                            connection.settimeout(SOCKET_TIMEOUT)
+
                             self.handle_connection(connection)
+
+                        # US-07: Obrada isteka vremena cekanja
+                        except socket.timeout:
+                            print(
+                                f"[REGISTRAR] Timeout: "
+                                f"Klijent {address} ne odgovara."
+                            )
+
                         except (
                             OSError,
                             UnicodeError,

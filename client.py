@@ -1,3 +1,4 @@
+
 """VoIP klijent za registraciju i upravljanje stanjem poziva.
 
 Klasa VoIPClient čuva identitet korisnika, adresu registrara
@@ -38,12 +39,16 @@ Ograničenja:
 
 import socket
 import threading
+import time
 
 from call_ringing import CallRinging
 from accept_reject import AcceptReject
 from end_call import EndCall
 from hold_resume import HoldResume
 from sip import SIPMessage
+
+# US-07: Uvoz vremenskog ogranicenja
+from timeouts import SOCKET_TIMEOUT
 
 
 REGISTRAR_IP = "127.0.0.1"
@@ -109,6 +114,9 @@ class VoIPClient:
         self.peer = None
         self.decision = None
 
+        # US-07: Evidencija pocetka aktivnog poziva
+        self.call_start_time = None
+
         # Mrežna obrada i korisnički interfejs mogu pristupati
         # stanju iz različitih niti.
         self.lock = threading.Lock()
@@ -163,25 +171,40 @@ class VoIPClient:
             Greške se prosljeđuju pozivaocu. Korisnički interfejs
             odlučuje kako ih prikazati korisniku.
         """
-        with socket.socket(
-            socket.AF_INET,
-            socket.SOCK_STREAM,
-        ) as connection:
-            connection.connect(self.registrar_address)
-            connection.sendall(
-                message.serialize().encode("utf-8")
+        try:
+            with socket.socket(
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+            ) as connection:
+
+                # US-07: Vremensko ogranicenje mreznih operacija
+                connection.settimeout(SOCKET_TIMEOUT)
+
+                connection.connect(self.registrar_address)
+                connection.sendall(
+                    message.serialize().encode("utf-8")
+                )
+
+                raw_response = connection.recv(1024)
+
+            if not raw_response:
+                raise ConnectionError(
+                    "Registrar je zatvorio vezu bez odgovora."
+                )
+
+            return SIPMessage.parse(
+                raw_response.decode("utf-8")
             )
 
-            raw_response = connection.recv(1024)
+        # US-07: Obrada isteka vremena cekanja
+        except socket.timeout:
+            print("Timeout: Registrar ne odgovara.")
+            raise
 
-        if not raw_response:
-            raise ConnectionError(
-                "Registrar je zatvorio vezu bez odgovora."
-            )
-
-        return SIPMessage.parse(
-            raw_response.decode("utf-8")
-        )
+        # US-07: Obrada nedostupnosti registrara
+        except OSError as error:
+            print(f"Registrar nije dostupan: {error}")
+            raise
 
     def register_user(self):
         """Prijavi korisničko ime i adresu klijenta registraru.
@@ -191,7 +214,7 @@ class VoIPClient:
 
         Returns:
             SIPMessage: Odgovor registrara. Za uspješnu
-            registraciju očekuje se command jednak "200 OK".
+                registraciju očekuje se command jednak "200 OK".
 
         Raises:
             OSError: Ako mrežna komunikacija ne uspije.
@@ -228,8 +251,8 @@ class VoIPClient:
 
         Returns:
             SIPMessage: Odgovor registrara. Očekuje se
-            "302 Moved Temporarily" sa Contact zaglavljem
-            ili "404 Not Found" za nepoznatog korisnika.
+                "302 Moved Temporarily" sa Contact zaglavljem
+                ili "404 Not Found" za nepoznatog korisnika.
 
         Raises:
             OSError: Ako mrežna komunikacija ne uspije.
@@ -282,6 +305,38 @@ class VoIPClient:
 
         return handler(connection, message)
 
+    # US-07: Pokretanje tajmera aktivnog poziva
+    def start_call_timer(self):
+        """Pokreni tajmer nakon uspjesnog uspostavljanja poziva.
+
+        Poziva se unutar postojeceg zakljucavanja stanja.
+        Tajmer se ne pokrece ponovo prilikom RESUME zahtjeva.
+        """
+
+        if self.call_start_time is None:
+            self.call_start_time = time.monotonic()
+            print("Tajmer poziva pokrenut.")
+
+    # US-07: Racunanje trajanja aktivnog poziva
+    def get_call_duration(self):
+        """Vrati trajanje poziva u formatu HH:MM:SS."""
+
+        start_time = self.call_start_time
+
+        if start_time is None:
+            return "00:00:00"
+
+        # Racunanje proteklog vremena u sekundama
+        duration = int(
+            time.monotonic() - start_time
+        )
+
+        # Pretvaranje sekundi u sate, minute i sekunde
+        hours, remainder = divmod(duration, 3600)
+        minutes, seconds = divmod(remainder, 60)
+
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
     def reset_call(self, expected_call_id=None):
         """Očisti podatke o pozivu i vrati klijenta u IDLE.
 
@@ -310,6 +365,16 @@ class VoIPClient:
                 and self.call_id != expected_call_id
             ):
                 return False
+
+            # US-07: Ispis ukupnog trajanja poziva
+            if self.call_start_time is not None:
+                print(
+                    f"Ukupno trajanje poziva: "
+                    f"{self.get_call_duration()}"
+                )
+
+            # US-07: Zaustavljanje i resetovanje tajmera
+            self.call_start_time = None
 
             self.state = "IDLE"
             self.call_id = None

@@ -1,3 +1,4 @@
+
 """Prihvatanje, odbijanje i mrežna obrada VoIP poziva.
 
 AcceptReject koristi zajednički VoIPClient objekat. Ne kreira
@@ -12,12 +13,17 @@ Content-Length zaglavlju i nema ograničenje veličine zaglavlja.
 Vremenska ograničenja zadržana su iz postojeće implementacije:
 60 sekundi za korisničku odluku i 70 sekundi za klijentske veze.
 Zaseban timeout zadatak treba uskladiti ta pravila u cijelom sistemu.
+
+US-07: Vremenska ogranicenja sada se definisu u timeouts.py.
 """
 
 import socket
 import threading
 
 from sip import SIPMessage
+
+# US-07: Uvoz vremenskih ogranicenja
+from timeouts import SOCKET_TIMEOUT, RINGING_TIMEOUT
 
 
 class AcceptReject:
@@ -189,7 +195,8 @@ class AcceptReject:
         try:
 
             # Cekanje odluke korisnika
-            if not self.client.event.wait(timeout=60):
+            # US-07: Koristenje zajednickog tajmera zvonjenja
+            if not self.client.event.wait(timeout=RINGING_TIMEOUT):
 
                 print("Vrijeme za odgovor je isteklo.")
 
@@ -350,6 +357,9 @@ class AcceptReject:
 
             self.client.state = "ACTIVE"
 
+            # US-07: Pokretanje tajmera trajanja poziva
+            self.client.start_call_timer()
+
         print("Poziv prihvacen.")
         print("Stanje: Aktivan")
 
@@ -381,6 +391,9 @@ class AcceptReject:
                 return False
 
             self.client.state = "ACTIVE"
+
+            # US-07: Pokretanje tajmera trajanja poziva
+            self.client.start_call_timer()
 
         print("Poziv prihvacen.")
         print("Stanje: Aktivan")
@@ -496,7 +509,10 @@ class AcceptReject:
                 socket.SOCK_STREAM
             ) as connection:
 
-                connection.settimeout(70)
+                # US-07: Timeout za uspostavljanje veze
+                # i prijem prvog odgovora
+                connection.settimeout(SOCKET_TIMEOUT)
+
                 connection.connect(address)
 
                 call_id = self.client.call_ringing.initiate_call(
@@ -506,6 +522,15 @@ class AcceptReject:
                 while True:
 
                     response = self.receive_message(connection)
+
+                    # US-07: Nakon 180 Ringing ostavlja se
+                    # dovoljno vremena za odluku korisnika
+                    if response.command == "180 Ringing":
+                        connection.settimeout(
+                            RINGING_TIMEOUT + SOCKET_TIMEOUT
+                        )
+                    else:
+                        connection.settimeout(SOCKET_TIMEOUT)
 
                     result = self.client.dispatch(
                         connection, response
@@ -525,6 +550,13 @@ class AcceptReject:
 
                     if result is False:
                         return False
+
+        # US-07: Obrada isteka vremena cekanja
+        except socket.timeout:
+
+            print("Timeout: Pozvani korisnik ne odgovara.")
+
+            return False
 
         except (OSError, ValueError, RuntimeError) as error:
 
@@ -569,13 +601,21 @@ class AcceptReject:
 
             try:
 
-                connection.settimeout(70)
+                # US-07: Timeout dolazne TCP konekcije
+                connection.settimeout(SOCKET_TIMEOUT)
 
                 message = self.receive_message(connection)
 
                 return self.client.dispatch(
                     connection, message
                 )
+
+            # US-07: Obrada timeouta dolazne konekcije
+            except socket.timeout:
+
+                print("Timeout: Drugi klijent ne odgovara.")
+
+                return False
 
             except (OSError, ValueError) as error:
 

@@ -287,7 +287,7 @@ def test_handle_connection_ok(real_client):
     ar.receive_message = MagicMock(return_value=msg("BYE"))
     real_client.dispatch = MagicMock(return_value="rez")
     assert ar.handle_connection(conn) == "rez"
-    conn.settimeout.assert_called_once_with(70)
+    conn.settimeout.assert_called_once_with(5)
     conn.__exit__.assert_called()
 
 
