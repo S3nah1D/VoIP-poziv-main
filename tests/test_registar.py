@@ -13,8 +13,8 @@ def req(command, **headers):
 
 
 @pytest.fixture
-def server():
-    return RegistrarServer()
+def server(tmp_path):
+    return RegistrarServer(db_path=str(tmp_path / "test.db"))
 
 
 def test_register_ok(server):
@@ -23,7 +23,7 @@ def test_register_ok(server):
     assert r.headers["To"] == "alice"
     assert r.headers["Call-ID"] == "9"
     assert r.headers["Seq"] == "2"
-    assert server.active_users == {"alice": "127.0.0.1:6000"}
+    assert server.find_user("alice") == "127.0.0.1:6000"
 
 
 @pytest.mark.parametrize("headers", [
@@ -32,17 +32,24 @@ def test_register_ok(server):
 def test_register_missing_headers(server, headers):
     r = server.dispatch(req("REGISTER", **headers))
     assert r.command == "400 Bad Request"
-    assert server.active_users == {}
+    assert server.find_user("alice") is None
 
 
 def test_register_overwrites(server):
     server.dispatch(req("REGISTER", **{"From": "a", "Reply-To": "1:1"}))
     server.dispatch(req("REGISTER", **{"From": "a", "Reply-To": "2:2"}))
-    assert server.active_users["a"] == "2:2"
+    assert server.find_user("a") == "2:2"
+
+
+def test_registration_survives_restart(server):
+    server.dispatch(req("REGISTER", **{"From": "bob", "Reply-To": "127.0.0.1:7000"}))
+    restarted = RegistrarServer(db_path=server.db_path)
+    r = restarted.dispatch(req("LOOKUP", **{"From": "alice", "To": "bob"}))
+    assert r.headers["Contact"] == "127.0.0.1:7000"
 
 
 def test_lookup_found(server):
-    server.active_users["bob"] = "127.0.0.1:7000"
+    server.save_user("bob", "127.0.0.1:7000")
     r = server.dispatch(req("LOOKUP", **{"From": "alice", "To": "bob"}))
     assert r.command == "302 Moved Temporarily"
     assert r.headers["Contact"] == "127.0.0.1:7000"
