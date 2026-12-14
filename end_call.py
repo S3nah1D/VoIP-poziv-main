@@ -1,4 +1,41 @@
+"""Zavrsetak VoIP poziva i pronalazenje adrese korisnika.
+
+Klasa EndCall koristi zajednicki VoIPClient objekat za
+upravljanje zavrsetkom poziva i pronalazenje adrese
+drugog korisnika preko registrara.
+
+Funkcionalnosti modula:
+    - Pronalazenje adrese korisnika putem LOOKUP zahtjeva.
+    - Obrada uspjesnih i neuspjesnih LOOKUP odgovora.
+    - Slanje i obrada BYE signalizacijskih poruka.
+    - Potvrda zavrsetka poziva porukom 200 OK.
+    - Povratak klijenta u pocetno stanje IDLE.
+
+Socket timeout i tajmeri
+    Implementirano je vremensko ogranicenje mreznih
+    operacija, kao i obrada isteka vremena cekanja,
+    prekida veze i nedostupnosti drugog korisnika.
+
+    Prilikom resetovanja aktivnog poziva, preko metode
+    reset_call() iz klase VoIPClient, ispisuje se ukupno
+    trajanje poziva i resetuje se tajmer.
+
+Refaktoring:
+    Funkcionalnosti zavrsetka poziva objedinjene su unutar
+    klase EndCall, koja koristi zajednicko stanje klijenta.
+    Time se omogucava modularnost, bolja organizacija koda
+    i jednostavnije odrzavanje sistema.
+
+Zavisnosti:
+    client.py - zajednicko stanje VoIP klijenta.
+    call_ringing.py - kreiranje i slanje poruka.
+    accept_reject.py - prijem signalizacijskih poruka.
+    timeouts.py - definisanje vremenskih ogranicenja.
+"""
 import socket
+
+# US-07: Uvoz vremenskog ogranicenja
+from timeouts import SOCKET_TIMEOUT
 
 
 class EndCall:
@@ -53,6 +90,13 @@ class EndCall:
             address = self.lookup_address(target)
 
             if address is None:
+
+                # US-07: Povratak u pocetno stanje
+                # ako adresa drugog korisnika nije dostupna
+                self.client.reset_call(
+                    expected_call_id=call_id
+                )
+
                 return False
 
             with socket.socket(
@@ -60,7 +104,9 @@ class EndCall:
                 socket.SOCK_STREAM
             ) as connection:
 
-                connection.settimeout(5)
+                # US-07: Vremensko ogranicenje mreznih operacija
+                connection.settimeout(SOCKET_TIMEOUT)
+
                 connection.connect(address)
 
                 message = self.client.call_ringing.create_message(
@@ -79,7 +125,33 @@ class EndCall:
                     connection, response
                 )
 
-        except (OSError, ValueError) as error:
+        # US-07: Obrada isteka vremena cekanja
+        except socket.timeout:
+
+            print("Timeout: Nema odgovora pri zavrsetku poziva.")
+
+            self.client.reset_call(
+                expected_call_id=call_id
+            )
+
+            print("Stanje: Spreman")
+
+            return False
+
+        # US-07: Obrada prekida veze ili nedostupnosti
+        except OSError as error:
+
+            print(f"Greska pri zavrsetku poziva: {error}")
+
+            self.client.reset_call(
+                expected_call_id=call_id
+            )
+
+            print("Stanje: Spreman")
+
+            return False
+
+        except ValueError as error:
 
             print(f"Greska pri zavrsetku poziva: {error}")
             return False
