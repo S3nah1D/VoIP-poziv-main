@@ -183,15 +183,12 @@ VoIP-poziv-main/
 ├── sip.py                 # SIPMessage (serialize / parse)
 ├── g711.py                # G.711 A-law kodiranje
 ├── tests/                 # Automatizovani testovi (pytest)
-├── conftest.py            # Postavke pytesta
 ├── pytest.ini             # Konfiguracija pytesta
 ├── .coveragerc            # Konfiguracija mjerenja pokrivenosti
 ├── requirements-dev.txt   # Zavisnosti za testiranje
 ├── docs/                  # Projektna dokumentacija
 └── README.md
 ```
-
-> Starije skripte `test_call.py`, `test_call_sa_registrom.py`, `test_accept_reject.py`, `test_end_call.py` i `test_hold_resume.py` u korijenu repozitorija su rane interaktivne probe iz prethodnih faza i **ne koriste se** za pokretanje sistema. Za rad s klijentom koristite `run_client.py`. Pytest ih zanemaruje.
 
 ## Početak rada
 
