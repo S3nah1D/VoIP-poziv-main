@@ -1,4 +1,53 @@
+"""Stavljanje VoIP poziva na cekanje i nastavljanje poziva.
+
+Klasa HoldResume koristi zajednicki VoIPClient objekat
+za upravljanje promjenama stanja uspostavljenog poziva
+putem HOLD i RESUME signalizacijskih poruka.
+
+Funkcionalnosti modula:
+    - Stavljanje aktivnog poziva na cekanje (HOLD).
+    - Nastavljanje poziva nakon cekanja (RESUME).
+    - Slanje i obrada HOLD i RESUME zahtjeva.
+    - Provjera identiteta korisnika i stanja poziva.
+    - Potvrda promjene stanja porukom 200 OK.
+    - Obrada neispravnih zahtjeva porukom 400 Bad Request.
+
+Promjene stanja:
+    HOLD: ACTIVE -> HOLD_PENDING -> HELD
+    RESUME: HELD -> RESUME_PENDING -> ACTIVE
+
+Socket timeout i tajmeri
+    Implementirano je vremensko ogranicenje mreznih
+    operacija, kao i obrada isteka vremena cekanja,
+    prekida veze i nedostupnosti drugog korisnika.
+
+    U slucaju nedostupnosti korisnika ili isteka vremena
+    cekanja, klijent se vraca u pocetno stanje IDLE
+    pozivom metode reset_call().
+
+    Tajmer trajanja poziva nastavlja brojati tokom
+    stanja HELD, a prilikom RESUME zahtjeva ne dolazi
+    do njegovog ponovnog pokretanja ili resetovanja.
+
+Refaktoring:
+    Funkcionalnosti stavljanja poziva na cekanje i
+    nastavljanja poziva objedinjene su unutar klase
+    HoldResume. Zajednicka logika za obradu promjena
+    stanja smanjuje ponavljanje koda i omogucava
+    bolju modularnost, preglednost i odrzavanje sistema.
+
+Zavisnosti:
+    client.py - zajednicko stanje VoIP klijenta.
+    call_ringing.py - kreiranje i slanje poruka.
+    accept_reject.py - prijem signalizacijskih poruka.
+    end_call.py - pronalazenje adrese korisnika.
+    timeouts.py - definisanje vremenskih ogranicenja.
+"""
+
 import socket
+
+# US-07: Uvoz vremenskog ogranicenja
+from timeouts import SOCKET_TIMEOUT
 
 
 class HoldResume:
@@ -119,6 +168,13 @@ class HoldResume:
             address = self.client.end_call.lookup_address(peer)
 
             if address is None:
+
+                # US-07: Povratak u pocetno stanje
+                # ako adresa drugog korisnika nije dostupna
+                self.client.reset_call(
+                    expected_call_id=call_id
+                )
+
                 return False
 
             with socket.socket(
@@ -126,7 +182,9 @@ class HoldResume:
                 socket.SOCK_STREAM
             ) as connection:
 
-                connection.settimeout(5)
+                # US-07: Vremensko ogranicenje mreznih operacija
+                connection.settimeout(SOCKET_TIMEOUT)
+
                 connection.connect(address)
 
                 message = self.client.call_ringing.create_message(
@@ -145,7 +203,33 @@ class HoldResume:
                     connection, response
                 )
 
-        except (OSError, ValueError) as error:
+        # US-07: Obrada isteka vremena cekanja
+        except socket.timeout:
+
+            print("Timeout: Nema odgovora pri promjeni stanja poziva.")
+
+            self.client.reset_call(
+                expected_call_id=call_id
+            )
+
+            print("Stanje: Spreman")
+
+            return False
+
+        # US-07: Obrada prekida veze ili nedostupnosti
+        except OSError as error:
+
+            print(f"Greska pri promjeni stanja: {error}")
+
+            self.client.reset_call(
+                expected_call_id=call_id
+            )
+
+            print("Stanje: Spreman")
+
+            return False
+
+        except ValueError as error:
 
             print(f"Greska pri promjeni stanja: {error}")
             return False
