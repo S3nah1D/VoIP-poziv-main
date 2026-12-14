@@ -1,3 +1,45 @@
+"""Kreiranje i parsiranje VoIP signalizacijskih poruka.
+
+Klasa SIPMessage predstavlja zajednicki format
+signalizacijskih poruka koje se razmjenjuju izmedju
+klijenata i registrara unutar VoIP sistema.
+
+Struktura signalizacijske poruke:
+    - Komanda ili statusni odgovor (command).
+    - Zaglavlja poruke (headers).
+    - Tijelo poruke (body).
+
+Funkcionalnosti modula:
+    - Kreiranje objekta signalizacijske poruke.
+    - Pretvaranje objekta u tekstualni format.
+    - Parsiranje primljenih tekstualnih poruka.
+    - Izdvajanje komande, zaglavlja i tijela poruke.
+
+Metode:
+    serialize() - pretvara SIPMessage objekat u tekstualnu
+    poruku pogodnu za slanje preko mreze.
+
+    parse() - pretvara primljenu tekstualnu poruku
+    u SIPMessage objekat radi dalje obrade.
+
+Refaktoring:
+    Kreiranje i parsiranje signalizacijskih poruka
+    objedinjeno je unutar klase SIPMessage, cime se
+    smanjuje ponavljanje koda u ostalim modulima.
+
+    Koristenjem zajednickog formata poruka omogucava
+    se bolja modularnost, preglednost, jednostavnije
+    odrzavanje i prosirivanje signalizacijskog protokola.
+
+Zavisnosti:
+    Modul ne zahtijeva dodatne Python biblioteke.
+
+Napomena:
+    Implementacija predstavlja pojednostavljeni vlastiti
+    signalizacijski protokol inspirisan SIP protokolom,
+    a ne potpunu implementaciju SIP standarda.
+"""
+
 class SIPMessage:
 
     def __init__(self, command, headers=None, body=""):

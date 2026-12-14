@@ -1,6 +1,40 @@
 # G.711 A-law kodiranje 16-bitnih PCM uzoraka
 # Implementacija bez eksternih biblioteka
 
+"""G.711 A-law kodiranje digitalnog govornog signala.
+
+Modul implementira kodiranje 16-bitnih linearnih PCM
+uzoraka u 8-bitne G.711 A-law uzorke, bez koristenja
+eksternih biblioteka.
+
+Funkcionalnosti modula:
+    - Provjera opsega ulaznih PCM uzoraka.
+    - Odredjivanje predznaka i amplitude uzorka.
+    - Odredjivanje segmenta i kvantizacijskog nivoa.
+    - Formiranje 8-bitnog A-law uzorka.
+    - Invertovanje naizmjenicnih bitova.
+    - Kodiranje niza PCM uzoraka u niz A-law bajtova.
+
+Namjena:
+    Modul je namijenjen obradi govornog signala unutar
+    VoIP sistema. Primjenom A-law kodiranja smanjuje se
+    kolicina podataka potrebnih za prenos govornog
+    signala sa 16 na 8 bita po uzorku.
+
+Organizacija koda:
+    Funkcionalnosti kodiranja izdvojene su u zaseban
+    modul radi bolje modularnosti, preglednosti,
+    jednostavnijeg testiranja i integracije sa ostalim
+    komponentama VoIP sistema.
+
+Funkcije:
+    linear_to_alaw() - kodiranje pojedinacnog PCM uzorka.
+    encode_alaw() - kodiranje niza PCM uzoraka.
+
+Zavisnosti:
+    Modul ne zahtijeva eksterne Python biblioteke.
+"""
+
 def linear_to_alaw(sample):
     """
     Pretvara 16-bitni linearni PCM uzorak
