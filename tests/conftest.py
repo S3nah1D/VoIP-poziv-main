@@ -18,13 +18,11 @@ class FakeClient:
         self.sent = []
 
         self.call_ringing = MagicMock()
-        self.call_ringing.create_message.side_effect = (
-            lambda cmd, cid, to: SIPMessage(
-                cmd, {"Call-ID": cid, "To": to}
-            )
+        self.call_ringing.create_message.side_effect = lambda cmd, cid, to: SIPMessage(
+            cmd, {"Call-ID": cid, "To": to}
         )
-        self.call_ringing.send_message.side_effect = (
-            lambda conn, msg: self.sent.append(msg)
+        self.call_ringing.send_message.side_effect = lambda conn, msg: self.sent.append(
+            msg
         )
         self.accept_reject = MagicMock()
         self.end_call = MagicMock()
@@ -40,9 +38,7 @@ def client():
 
 
 def msg(command, call_id="101", sender="bob", to="alice"):
-    return SIPMessage(
-        command, {"Call-ID": call_id, "From": sender, "To": to}
-    )
+    return SIPMessage(command, {"Call-ID": call_id, "From": sender, "To": to})
 
 
 class FakeConn:

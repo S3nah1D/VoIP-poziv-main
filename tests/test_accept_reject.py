@@ -8,7 +8,11 @@ from tests.conftest import FakeConn, msg
 
 def set_call(client, state, call_id="c1", peer="bob", decision=None):
     client.state, client.call_id, client.peer, client.decision = (
-        state, call_id, peer, decision)
+        state,
+        call_id,
+        peer,
+        decision,
+    )
 
 
 def incoming_invite():
@@ -20,6 +24,7 @@ def ack(call_id="c1"):
 
 
 # ---------- receive_message / valid_message ----------
+
 
 def test_receive_message_lf(real_client):
     c = FakeConn(b"180 Ringing\nCall-ID: 1\n\n")
@@ -56,8 +61,10 @@ def test_valid_message_no_call(real_client):
 
 # ---------- accept_call / reject_call ----------
 
-@pytest.mark.parametrize("method,decision", [
-    ("accept_call", "ACCEPT"), ("reject_call", "REJECT")])
+
+@pytest.mark.parametrize(
+    "method,decision", [("accept_call", "ACCEPT"), ("reject_call", "REJECT")]
+)
 def test_decision_recorded(real_client, method, decision):
     set_call(real_client, "INCOMING")
     assert getattr(real_client.accept_reject, method)() is True
@@ -74,11 +81,14 @@ def test_decision_without_incoming(real_client, method, capsys):
 
 # ---------- handle_invite (puni tok) ----------
 
+
 def decide(client, method):
     """Zamijeni event.wait tako da korisnik 'odluči' u trenutku čekanja."""
+
     def fake_wait(timeout=None):
         getattr(client.accept_reject, method)()
         return True
+
     client.event.wait = fake_wait
 
 
@@ -93,7 +103,9 @@ def test_invite_accepted_full_flow(real_client):
     conn = FakeConn(b"ACK\nCall-ID: c1\nSeq: 1\nFrom: bob\nTo: alice\n\n")
     assert real_client.accept_reject.handle_invite(conn, incoming_invite()) is True
     assert conn.sent_commands() == ["180 Ringing", "200 OK"]
-    assert real_client.state == "ACTIVE"   # finally ne smije obrisati uspostavljeni poziv
+    assert (
+        real_client.state == "ACTIVE"
+    )  # finally ne smije obrisati uspostavljeni poziv
 
 
 def test_invite_rejected(real_client):
@@ -114,8 +126,10 @@ def test_invite_timeout_rejects(real_client, capsys):
 
 
 def test_invite_unknown_decision_cleans_up(real_client):
-    real_client.event.wait = lambda timeout=None: True   # decision ostaje None
-    assert real_client.accept_reject.handle_invite(FakeConn(), incoming_invite()) is False
+    real_client.event.wait = lambda timeout=None: True  # decision ostaje None
+    assert (
+        real_client.accept_reject.handle_invite(FakeConn(), incoming_invite()) is False
+    )
     assert real_client.state == "IDLE"
 
 
@@ -136,6 +150,7 @@ def test_invite_real_thread_accept(real_client):
 
 
 # ---------- handle_ok / confirm_accept / handle_ack ----------
+
 
 def test_handle_ok_unsupported_state(real_client, conn):
     assert real_client.accept_reject.handle_ok(conn, msg("200 OK")) is False
@@ -185,8 +200,9 @@ def test_handle_ack_ok(real_client, conn):
     assert real_client.state == "ACTIVE"
 
 
-@pytest.mark.parametrize("state,decision", [
-    ("INCOMING", "ACCEPT"), ("CONNECTING", "REJECT")])
+@pytest.mark.parametrize(
+    "state,decision", [("INCOMING", "ACCEPT"), ("CONNECTING", "REJECT")]
+)
 def test_handle_ack_wrong_state_or_decision(real_client, conn, state, decision):
     set_call(real_client, state, decision=decision)
     assert real_client.accept_reject.handle_ack(conn, ack()) is False
@@ -200,8 +216,10 @@ def test_handle_ack_invalid_message(real_client, conn):
 
 # ---------- reject / busy / bad request ----------
 
-@pytest.mark.parametrize("method,text", [
-    ("handle_reject", "odbio"), ("handle_busy", "zauzet")])
+
+@pytest.mark.parametrize(
+    "method,text", [("handle_reject", "odbio"), ("handle_busy", "zauzet")]
+)
 def test_outgoing_attempt_finished(real_client, conn, method, text, capsys):
     set_call(real_client, "RINGING")
     m = msg("603 Decline", call_id="c1", sender="bob", to="alice")
@@ -219,11 +237,15 @@ def test_late_reject_does_not_touch_call(real_client, conn, state, call_id):
 
 
 def test_handle_bad_request(real_client, conn, capsys):
-    assert real_client.accept_reject.handle_bad_request(conn, msg("400 Bad Request")) is False
+    assert (
+        real_client.accept_reject.handle_bad_request(conn, msg("400 Bad Request"))
+        is False
+    )
     assert "nije prihvacen" in capsys.readouterr().out
 
 
 # ---------- make_call ----------
+
 
 def scripted(client, *commands):
     """receive_message koji vraća odgovore peera za tekući Call-ID."""
@@ -231,6 +253,7 @@ def scripted(client, *commands):
 
     def receive(connection):
         return msg(next(it), call_id=client.call_id, sender="bob", to="alice")
+
     client.accept_reject.receive_message = receive
 
 
@@ -259,7 +282,8 @@ def test_make_call_declined_after_ringing(real_client):
 
 def test_make_call_unmatched_reply_aborts_and_resets(real_client):
     real_client.accept_reject.receive_message = lambda c: msg(
-        "180 Ringing", call_id="tudji", sender="bob", to="alice")
+        "180 Ringing", call_id="tudji", sender="bob", to="alice"
+    )
     with patch("accept_reject.socket.socket"):
         assert real_client.accept_reject.make_call("bob", ("h", 1)) is False
     assert real_client.state == "IDLE"
@@ -281,6 +305,7 @@ def test_make_call_already_in_call(real_client):
 
 # ---------- handle_connection / listen ----------
 
+
 def test_handle_connection_ok(real_client):
     conn = MagicMock()
     ar = real_client.accept_reject
@@ -293,7 +318,9 @@ def test_handle_connection_ok(real_client):
 
 def test_handle_connection_error(real_client, capsys):
     conn = MagicMock()
-    real_client.accept_reject.receive_message = MagicMock(side_effect=ConnectionError("x"))
+    real_client.accept_reject.receive_message = MagicMock(
+        side_effect=ConnectionError("x")
+    )
     assert real_client.accept_reject.handle_connection(conn) is False
     assert "Greska" in capsys.readouterr().out
 
@@ -310,6 +337,6 @@ def test_listen_spawns_thread_and_stops_on_oserror(real_client):
     with patch("accept_reject.threading.Thread") as T:
         real_client.accept_reject.listen(server)
     T.assert_called_once_with(
-        target=real_client.accept_reject.handle_connection,
-        args=(c,), daemon=True)
+        target=real_client.accept_reject.handle_connection, args=(c,), daemon=True
+    )
     T.return_value.start.assert_called_once()

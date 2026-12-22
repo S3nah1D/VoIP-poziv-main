@@ -35,6 +35,7 @@ Zavisnosti:
     Modul ne zahtijeva eksterne Python biblioteke.
 """
 
+
 def linear_to_alaw(sample):
     """
     Pretvara 16-bitni linearni PCM uzorak

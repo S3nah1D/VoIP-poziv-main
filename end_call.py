@@ -32,6 +32,7 @@ Zavisnosti:
     accept_reject.py - prijem signalizacijskih poruka.
     timeouts.py - definisanje vremenskih ogranicenja.
 """
+
 import socket
 
 # US-07: Uvoz vremenskog ogranicenja
@@ -39,7 +40,6 @@ from timeouts import SOCKET_TIMEOUT
 
 
 class EndCall:
-
     def __init__(self, client):
         self.client = client
 
@@ -73,9 +73,7 @@ class EndCall:
     def end_call(self):
 
         with self.client.lock:
-
             if self.client.state not in ("ACTIVE", "HELD"):
-
                 print("Nema aktivnog poziva.")
                 return False
 
@@ -86,24 +84,16 @@ class EndCall:
             self.client.state = "BYE_PENDING"
 
         try:
-
             address = self.lookup_address(target)
 
             if address is None:
-
                 # US-07: Povratak u pocetno stanje
                 # ako adresa drugog korisnika nije dostupna
-                self.client.reset_call(
-                    expected_call_id=call_id
-                )
+                self.client.reset_call(expected_call_id=call_id)
 
                 return False
 
-            with socket.socket(
-                socket.AF_INET,
-                socket.SOCK_STREAM
-            ) as connection:
-
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as connection:
                 # US-07: Vremensko ogranicenje mreznih operacija
                 connection.settimeout(SOCKET_TIMEOUT)
 
@@ -113,26 +103,17 @@ class EndCall:
                     "BYE", call_id, target
                 )
 
-                self.client.call_ringing.send_message(
-                    connection, message
-                )
+                self.client.call_ringing.send_message(connection, message)
 
-                response = self.client.accept_reject.receive_message(
-                    connection
-                )
+                response = self.client.accept_reject.receive_message(connection)
 
-                return self.client.dispatch(
-                    connection, response
-                )
+                return self.client.dispatch(connection, response)
 
         # US-07: Obrada isteka vremena cekanja
         except socket.timeout:
-
             print("Timeout: Nema odgovora pri zavrsetku poziva.")
 
-            self.client.reset_call(
-                expected_call_id=call_id
-            )
+            self.client.reset_call(expected_call_id=call_id)
 
             print("Stanje: Spreman")
 
@@ -140,26 +121,20 @@ class EndCall:
 
         # US-07: Obrada prekida veze ili nedostupnosti
         except OSError as error:
-
             print(f"Greska pri zavrsetku poziva: {error}")
 
-            self.client.reset_call(
-                expected_call_id=call_id
-            )
+            self.client.reset_call(expected_call_id=call_id)
 
             print("Stanje: Spreman")
 
             return False
 
         except ValueError as error:
-
             print(f"Greska pri zavrsetku poziva: {error}")
             return False
 
         finally:
-
             with self.client.lock:
-
                 if (
                     self.client.call_id == call_id
                     and self.client.state == "BYE_PENDING"
@@ -173,49 +148,32 @@ class EndCall:
         call_id = message.headers.get("Call-ID")
 
         with self.client.lock:
-
             valid = (
-                self.client.state in (
-                    "ACTIVE",
-                    "HELD",
-                    "HOLD_PENDING",
-                    "RESUME_PENDING",
-                    "BYE_PENDING"
-                )
+                self.client.state
+                in ("ACTIVE", "HELD", "HOLD_PENDING", "RESUME_PENDING", "BYE_PENDING")
                 and self.client.call_id == call_id
                 and self.client.peer == caller
                 and message.headers.get("To") == self.client.username
             )
 
         if not valid:
-
             response = self.client.call_ringing.create_message(
-                "400 Bad Request",
-                call_id or "0",
-                caller or "unknown"
+                "400 Bad Request", call_id or "0", caller or "unknown"
             )
 
-            self.client.call_ringing.send_message(
-                connection, response
-            )
+            self.client.call_ringing.send_message(connection, response)
 
             print("Neispravan zahtjev za zavrsetak poziva.")
 
             return False
 
-        response = self.client.call_ringing.create_message(
-            "200 OK", call_id, caller
-        )
+        response = self.client.call_ringing.create_message("200 OK", call_id, caller)
 
-        self.client.call_ringing.send_message(
-            connection, response
-        )
+        self.client.call_ringing.send_message(connection, response)
 
         print(f"Korisnik {caller} je zavrsio poziv.")
 
-        self.client.reset_call(
-            expected_call_id=call_id
-        )
+        self.client.reset_call(expected_call_id=call_id)
 
         return True
 
@@ -223,7 +181,6 @@ class EndCall:
     def handle_confirmation(self, connection, message):
 
         with self.client.lock:
-
             valid = (
                 self.client.state == "BYE_PENDING"
                 and message.headers.get("Call-ID") == self.client.call_id
@@ -236,9 +193,7 @@ class EndCall:
         if not valid:
             return False
 
-        self.client.reset_call(
-            expected_call_id=call_id
-        )
+        self.client.reset_call(expected_call_id=call_id)
 
         print("Poziv uspjesno zavrsen.")
         print("Stanje: Spreman")

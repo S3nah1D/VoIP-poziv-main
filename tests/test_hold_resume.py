@@ -25,9 +25,14 @@ def test_handle_resume_ok(capsys):
     assert "Aktivan" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("state,command", [
-    ("HELD", "HOLD"), ("ACTIVE", "RESUME"), ("IDLE", "HOLD"),
-])
+@pytest.mark.parametrize(
+    "state,command",
+    [
+        ("HELD", "HOLD"),
+        ("ACTIVE", "RESUME"),
+        ("IDLE", "HOLD"),
+    ],
+)
 def test_handle_wrong_state(state, command):
     c = FakeClient(state)
     h = HoldResume(c)
@@ -90,9 +95,13 @@ def test_change_state_network_error(capsys):
     assert c.state == "ACTIVE"
 
 
-@pytest.mark.parametrize("pending,target", [
-    ("HOLD_PENDING", "HELD"), ("RESUME_PENDING", "ACTIVE"),
-])
+@pytest.mark.parametrize(
+    "pending,target",
+    [
+        ("HOLD_PENDING", "HELD"),
+        ("RESUME_PENDING", "ACTIVE"),
+    ],
+)
 def test_confirmation_valid(pending, target):
     c = FakeClient(pending)
     assert HoldResume(c).handle_confirmation(MagicMock(), msg("200 OK")) is True
@@ -106,5 +115,8 @@ def test_confirmation_not_pending():
 
 def test_confirmation_wrong_call_id():
     c = FakeClient("HOLD_PENDING")
-    assert HoldResume(c).handle_confirmation(MagicMock(), msg("200 OK", call_id="zz")) is False
+    assert (
+        HoldResume(c).handle_confirmation(MagicMock(), msg("200 OK", call_id="zz"))
+        is False
+    )
     assert c.state == "HOLD_PENDING"
