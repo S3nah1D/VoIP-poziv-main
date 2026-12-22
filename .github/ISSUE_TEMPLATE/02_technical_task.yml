@@ -1,0 +1,63 @@
+name: Tehnički zadatak
+description: Implementacija, refaktoring, testovi, dokumentacija ili organizacija projekta.
+body:
+- type: markdown
+  attributes:
+    value: Prije unosa provjeri postoji li isti issue. Koristi kratak opisni naslov; GitHub dodjeljuje
+      jedinstveni broj. Vrstu, područje, prioritet, procjenu i milestone tim određuje kroz metapodatke.
+      Ne objavljuj privatne podatke, tokene ili privatne snimke.
+- type: textarea
+  id: goal
+  attributes:
+    label: Problem i cilj
+    description: Šta treba promijeniti i koju konkretnu korist promjena donosi?
+  validations:
+    required: true
+- type: textarea
+  id: dependencies
+  attributes:
+    label: Preduslovi i zavisnosti
+    description: Poveži postojeće issues, komponente i interfejse. Ako zavisnosti nema, napiši da ih nema.
+  validations:
+    required: true
+- type: textarea
+  id: scope
+  attributes:
+    label: Obim i granice
+    description: Navedi konkretne rezultate i izričito šta nije dio zadatka.
+  validations:
+    required: true
+- type: textarea
+  id: contract
+  attributes:
+    label: Interfejsi i kompatibilnost
+    description: Mijenjaju li se importi, CLI, format poruke, povratni tip ili konfiguracija? Navedi pogođene
+      komponente i plan migracije; ako nema promjene, napiši to.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Kriteriji prihvatanja
+    description: Svaka stavka treba imati jednoznačan ishod. Ne prepisuj opću Definition of Done umjesto
+      specifičnih kriterija.
+    placeholder: '- [ ] ...
+
+      - [ ] ...'
+  validations:
+    required: true
+- type: textarea
+  id: verification
+  attributes:
+    label: Provjera i dokaz završetka
+    description: Kako drugi član ponavlja provjeru? Navedi relevantne testove, uputstvo ili demo i očekivani
+      rezultat.
+  validations:
+    required: true
+- type: textarea
+  id: risks
+  attributes:
+    label: Rizici i otvorena pitanja
+    description: Navedi blokade i dogovore potrebne prije početka.
+  validations:
+    required: false

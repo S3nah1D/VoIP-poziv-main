@@ -1,0 +1,66 @@
+name: Prijava greške
+description: Ponovljiva greška s očekivanim i stvarnim ponašanjem.
+body:
+- type: markdown
+  attributes:
+    value: Prije unosa provjeri postoji li isti issue. Koristi kratak opisni naslov; GitHub dodjeljuje
+      jedinstveni broj. Vrstu, područje, prioritet, procjenu i milestone tim određuje kroz metapodatke.
+      Ne objavljuj privatne podatke, tokene ili privatne snimke.
+- type: textarea
+  id: summary
+  attributes:
+    label: Opis greške
+    description: Koja operacija ne radi i kako to utiče na korisnika ili sistem?
+  validations:
+    required: true
+- type: textarea
+  id: environment
+  attributes:
+    label: Verzija i okruženje
+    description: Navedi commit SHA ili tag, granu, OS, Python verziju i bitne zavisnosti. Za mrežu navedi
+      jedan računar/više terminala ili LAN s više računara.
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: Koraci reprodukcije
+    description: Navedi radni direktorij, preduslove, pokrenute komponente i tačne komande. Ako greška
+      nije stalna, navedi učestalost.
+    placeholder: '1. ...
+
+      2. ...
+
+      3. ...'
+  validations:
+    required: true
+- type: textarea
+  id: expected
+  attributes:
+    label: Očekivano ponašanje
+    description: Šta treba da se desi prema ugovoru ili kriteriju prihvatanja?
+  validations:
+    required: true
+- type: textarea
+  id: actual
+  attributes:
+    label: Stvarno ponašanje
+    description: Šta se desilo? Navedi stanje klijenata i vidljivu posljedicu.
+  validations:
+    required: true
+- type: textarea
+  id: evidence
+  attributes:
+    label: Ispis i dodatni dokazi
+    description: Kopiraj relevantni tekst greške ili traceback u Markdown code block. Screenshot je dopuna.
+      Ukloni privatne podatke.
+  validations:
+    required: false
+- type: textarea
+  id: related
+  attributes:
+    label: Povezani zadaci i mogući uzrok
+    description: 'Navedi #issue i postojeći test ako ih znaš. Pretpostavku o uzroku odvoji od opaženih
+      činjenica.'
+  validations:
+    required: false
