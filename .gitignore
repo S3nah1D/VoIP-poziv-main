@@ -1,6 +1,64 @@
+# Python virtualna okruženja
+.venv/
+venv/
+env/
+
+# Python cache
 __pycache__/
-*.pyc
-.coverage
-htmlcov/
+*.py[cod]
+
+# Testiranje i pokrivenost
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+junit.xml
+
+# Alati za provjeru koda
+.ruff_cache/
+.mypy_cache/
+
+# Pakovanje projekta
+build/
+dist/
+*.egg-info/
+
+# Lokalne postavke i tajne
+.env
+.env.*
+!.env.example
+
+# Lokalna SQLite baza registrara
 registar.db
+registar.db-journal
+registar.db-wal
+registar.db-shm
+
+# Lokalni logovi i generisani rezultati
+logs/
+results/generated/
+
+# Privremeni LaTeX fajlovi
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+
+# Privremeni fajlovi editora
+*.swp
+*.swo
+*~
+
+# Windows i macOS
+Thumbs.db
+Desktop.ini
+.DS_Store
