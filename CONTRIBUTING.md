@@ -184,7 +184,9 @@ Domenske vrijednosti zapisivati precizno: 8 kHz, 20 ms, 160 uzoraka, 320 bajtova
 
 ## 8. Issues i kriteriji prihvatanja
 
-GitHub broj issuea (`#50`) jedinstveni je identifikator. Ne uvodimo novu ručnu numeraciju `US-01` u svakom sprintu. Postojeće oznake zadržavamo kao historijsku referencu u opisu; brojevi issuea i historija se ne mijenjaju.
+GitHub broj issuea (`#50`) jedinstveni je identifikator. Radi preglednosti naslov počinje tim istim brojem, npr. `#50 — Standardizacija repozitorija i pravila zajedničkog razvoja`.
+
+Pri kreiranju novog issuea prvo se unosi opisni naslov, a nakon što GitHub dodijeli broj, naslov se dopunjava. Ne uvodimo dodatnu ručnu numeraciju `T01` ili `US-01`. Stare oznake mogu ostati u opisu kao historijska referenca.
 
 Razlikujemo korisničku priču, tehnički zadatak, grešku i dokumentaciju. Korisnička priča koristi obrazac „Kao [uloga], želim [mogućnost], kako bih [korist]”. Tehnički zadatak navodi tehnički cilj i korist bez izmišljene korisničke uloge.
 
