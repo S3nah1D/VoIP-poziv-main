@@ -1,0 +1,56 @@
+name: Korisnička priča
+description: Potreba korisnika s jasnom koristi i provjerljivim kriterijima.
+body:
+- type: markdown
+  attributes:
+    value: Prije unosa provjeri postoji li isti issue. Koristi kratak opisni naslov; GitHub dodjeljuje
+      jedinstveni broj. Vrstu, područje, prioritet, procjenu i milestone tim određuje kroz metapodatke.
+      Ne objavljuj privatne podatke, tokene ili privatne snimke.
+- type: textarea
+  id: story
+  attributes:
+    label: Korisnička priča
+    description: Navedi korisnika, mogućnost i korist.
+    placeholder: Kao [uloga], želim [mogućnost] kako bih [cilj].
+  validations:
+    required: true
+- type: textarea
+  id: context
+  attributes:
+    label: Kontekst i preduslovi
+    description: 'Navedi početne uslove, pretpostavke i zavisnosti. Poveži ih sa #brojem issuea; ako ih
+      nema, napiši da ih nema.'
+  validations:
+    required: true
+- type: textarea
+  id: scope
+  attributes:
+    label: Obim i granice
+    description: Šta ova priča uključuje, a šta pripada drugim zadacima?
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Kriteriji prihvatanja
+    description: Navedi provjerljive scenarije redovnog rada i važnih grešaka. Za mjerljive pragove navedi
+      jedinice i obrazloženje.
+    placeholder: '- [ ] Dato je ... Kada ... Onda ...
+
+      - [ ] Dato je ... Kada ... Onda ...'
+  validations:
+    required: true
+- type: textarea
+  id: verification
+  attributes:
+    label: Način provjere
+    description: 'Opiši test ili demo i očekivani dokaz: naredbu, ishod, izvještaj ili povezani PR.'
+  validations:
+    required: true
+- type: textarea
+  id: questions
+  attributes:
+    label: Otvorena pitanja
+    description: Zabilježi šta tim još treba dogovoriti. Nejasnu priču ne označavati spremnom.
+  validations:
+    required: false
