@@ -42,13 +42,13 @@
 
 Cilj je razviti VoIP sistem u Pythonu koji omogućava glasovnu komunikaciju između dva korisnika putem računarske mreže. Sistem koristi **vlastiti tekstualni signalizacijski protokol po uzoru na SIP** i **vlastitu implementaciju G.711 kodeka**. Sastoji se od dva klijenta i registrara, a govor se prenosi direktno između klijenata.
 
-Biblioteke trećih strana nisu potrebne za rad sistema (samo za testiranje, vidi [Testiranje](#testiranje)).
+WAV obrada koristi NumPy i SciPy. Zavisnosti se instaliraju zajedno s lokalnim paketom prema uputama u odjeljku [Početak rada](#početak-rada).
 
 ## Ključne mogućnosti
 
 - Registracija klijenata na registrar i pronalaženje korisnika po korisničkom imenu
 - Uspostavljanje poziva po korisničkom imenu uz prikaz zvonjenja
-- Prihvatanje i odbijanje dolaznog poziva (automatsko odbijanje nakon 60 s bez odgovora)
+- Prihvatanje i odbijanje dolaznog poziva (automatsko odbijanje nakon isteka vremena za odgovor)
 - Čekanje (hold), nastavak i završetak poziva s bilo koje strane
 - Obrada izuzetaka: zauzet i neregistrovan korisnik
 - G.711 A-law kodiranje 16-bitnih PCM uzoraka
@@ -86,7 +86,7 @@ Sistem kombinuje **klijent-server** i **peer-to-peer** pristup. Registrar je cen
         └────────  govor: G.711, 20 ms paketi (planirano) ───┘
 ```
 
-- **Registrar** (`registar.py`) čuva preslikavanje *korisničko ime → ip:port* u memoriji i odgovara na REGISTER i LOOKUP. Ne učestvuje u pozivu.
+- **Registrar** (`src/voip/registar.py`) čuva preslikavanje korisničkog imena u mrežnu adresu u SQLite bazi i odgovara na REGISTER i LOOKUP. Signalizacija samog poziva odvija se direktno između klijenata.
 - **Klijent** (`client.py` + komponente) jedna je klasa `VoIPClient` koja drži identitet i zajedničko stanje poziva. Komponente obrađuju pojedine dijelove poziva:
 
 | Komponenta | Modul | Zadatak |
@@ -98,7 +98,7 @@ Sistem kombinuje **klijent-server** i **peer-to-peer** pristup. Registrar je cen
 | `SIPMessage` | `sip.py` | Format poruke: `serialize()` i `parse()` |
 
 - `VoIPClient.dispatch()` usmjerava svaku primljenu poruku na odgovarajući handler prema njenoj komandi.
-- Svaka poruka se šalje preko TCP veze. Registrar za svaki zahtjev otvara novu vezu; klijenti za svaku komandu (HOLD, RESUME, BYE) također otvaraju novu vezu prema sagovorniku.
+- Klijent otvara TCP vezu prema registraru za registraciju ili pretragu. Za HOLD, RESUME i BYE otvara vezu direktno prema drugom klijentu.
 
 ## Signalizacijske poruke
 
@@ -122,7 +122,7 @@ Zajednička zaglavlja: `Call-ID` (identifikator poziva), `Seq`, `From`, `To`. Po
 | `INVITE` | pozivalac → pozvani | Upućivanje poziva | `180 Ringing`, `486 Busy Here` |
 | `180 Ringing` | pozvani → pozivalac | Poziv zvoni | |
 | `200 OK` | pozvani → pozivalac | Poziv prihvaćen (ili potvrda HOLD/RESUME/BYE) | |
-| `603 Decline` | pozvani → pozivalac | Poziv odbijen (ili istekao rok od 60 s) | |
+| `603 Decline` | pozvani → pozivalac | Poziv odbijen ili isteklo vrijeme za odgovor | |
 | `486 Busy Here` | pozvani → pozivalac | Pozvani već ima poziv | |
 | `ACK` | pozivalac → pozvani | Potvrda prihvatanja; poziv postaje aktivan | |
 | `HOLD` | bilo koja strana | Stavljanje poziva na čekanje | `200 OK`, `400 Bad Request` |
@@ -171,47 +171,94 @@ ACTIVE / HELD ──BYE──► IDLE          odbijanje, zauzetost, istek roka 
 
 ## Struktura projekta
 
-```
-VoIP-poziv-main/
-├── registar.py            # Registrar: REGISTER i LOOKUP (TCP, port 5060)
-├── run_client.py          # Terminalski klijent (ulazna tačka za korisnika)
-├── client.py              # VoIPClient: identitet, registracija, dispatcher, stanje
-├── call_ringing.py        # INVITE, 180 Ringing, 486 Busy Here
-├── accept_reject.py       # Prihvatanje/odbijanje, ACK, prijem poruka, make_call, listen
-├── hold_resume.py         # HOLD i RESUME
-├── end_call.py            # LOOKUP adrese i BYE
-├── sip.py                 # SIPMessage (serialize / parse)
-├── g711.py                # G.711 A-law kodiranje
-├── tests/                 # Automatizovani testovi (pytest)
-├── pytest.ini             # Konfiguracija pytesta
-├── .coveragerc            # Konfiguracija mjerenja pokrivenosti
-├── requirements-dev.txt   # Zavisnosti za testiranje
-├── docs/                  # Projektna dokumentacija
-└── README.md
-```
+| Putanja | Namjena |
+|---|---|
+| `src/voip/` | Izvorni Python paket |
+| `src/voip/client.py` | Identitet klijenta, registracija, dispatcher i stanje poziva |
+| `src/voip/registar.py` | Registrar i SQLite evidencija korisnika |
+| `src/voip/call_ringing.py` | Upućivanje poziva i zvonjenje |
+| `src/voip/accept_reject.py` | Prihvatanje, odbijanje i mrežni prijem |
+| `src/voip/hold_resume.py` | Čekanje i nastavak poziva |
+| `src/voip/end_call.py` | Pronalaženje adrese i završetak poziva |
+| `src/voip/sip.py` | Serijalizacija i parsiranje signalizacijskih poruka |
+| `src/voip/timeouts.py` | Zajedničke vremenske postavke |
+| `src/voip/g711.py` | G.711 A-law enkoder |
+| `src/voip/g711_decoder.py` | G.711 A-law dekoder |
+| `src/voip/wav_processing.py` | Segmentacija i rekonstrukcija WAV signala |
+| `src/voip/run_client.py` | Terminalski interfejs klijenta |
+| `registar.py` | Početna skripta registrara |
+| `run_client.py` | Početna skripta klijenta |
+| `examples/` | Ručne provjere, WAV demonstracija i grafikon |
+| `tests/` | Automatizovani testovi |
+| `docs/` | Dokumentacija razvrstana po iteracijama |
+| `pyproject.toml` | Podešavanje paketa i izvršne zavisnosti |
+| `requirements-dev.txt` | Instalacija paketa i razvojnih alata |
+| `ruff.toml` | Pravila provjere i formatiranja koda |
+| `pytest.ini` | Podešavanje testova |
+| `.coveragerc` | Mjerenje pokrivenosti paketa |
+| `CONTRIBUTING.md` | Pravila zajedničkog razvoja |
+
+Paket se instalira prema uputama ispod. Početne skripte zadržavaju naredbe `python registar.py` i `python run_client.py <korisnik>`.
+
+Pri pokretanju kroz početnu skriptu registrara, baza `registar.db` ostaje u glavnom direktoriju i ne prati se Gitom.
+
+Upute za demonstracijske skripte nalaze se u
+[examples/README.md](examples/README.md).
 
 ## Početak rada
 
-**Preduslovi:** Python 3.11+ i Git. Za pokretanje sistema nisu potrebne dodatne biblioteke.
+Potreban je Python 3.11 ili noviji i Git.
 
-U uputama se koristi naredba `python`. Ako na vašem sistemu (Linux, macOS) radi samo `python3`, koristite nju. Na Windowsu, ako `python` ispisuje da Python nije pronađen, koristite `py` (npr. `py registar.py`, `py run_client.py alice`, `py -m pytest --cov=.`).
-
-**1. Kloniranje repozitorija**
+### Preuzimanje projekta
 
 ```bash
-git clone https://github.com/juusaa/VoIP-poziv-main.git
+git clone https://github.com/S3nah1D/VoIP-poziv-main.git
 cd VoIP-poziv-main
 ```
 
-**2. Provjera verzije Pythona**
+### Windows
 
-```bash
-python --version
+Napravi okruženje i instaliraj paket s razvojnim alatima:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 ```
 
-Očekuje se `Python 3.11` ili novije.
+Aktivacija u PowerShellu:
 
-**3. Pokretanje registrara (Terminal 1)**
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Aktivacija u Command Promptu (CMD):
+
+```cmd
+.venv\Scripts\activate.bat
+```
+
+Ako aktivacija nije dostupna, umjesto `python` koristi direktno
+`.\.venv\Scripts\python.exe`.
+
+### Linux
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+source .venv/bin/activate
+```
+
+### Provjera instalacije
+
+```bash
+python -c "import voip; print(voip.__file__)"
+python -m pytest --cov=voip --cov-report=term-missing
+```
+
+Sve naredbe u nastavku pokreću se iz glavnog direktorija projekta. U svakom novom terminalu aktiviraj isto virtualno okruženje.
+
+
+### Pokretanje registrara — terminal 1
 
 ```bash
 python registar.py
@@ -225,7 +272,7 @@ Očekivani ispis:
 
 Terminal ostaje zauzet dok registrar radi. Zaustavlja se s `Ctrl+C` (ako na Windowsu ne reaguje odmah, zatvorite terminal).
 
-**4. Pokretanje prvog klijenta (Terminal 2)**
+### Pokretanje prvog klijenta — terminal 2
 
 Otvorite novi terminal, uđite u isti folder (`cd VoIP-poziv-main`) i pokrenite:
 
@@ -233,7 +280,7 @@ Otvorite novi terminal, uđite u isti folder (`cd VoIP-poziv-main`) i pokrenite:
 python run_client.py alice
 ```
 
-**5. Pokretanje drugog klijenta (Terminal 3)**
+### Pokretanje drugog klijenta — terminal 3
 
 ```bash
 python run_client.py bob
@@ -373,7 +420,7 @@ Bez poziva (stanje `IDLE`):
 
 ### 8. Istek vremena za odgovor
 
-Alice upućuje `call bob`, a bob 60 sekundi ne unese ništa. Bob ispisuje `Vrijeme za odgovor je isteklo.`, poziv se automatski odbija, a alice ispisuje `Korisnik je odbio poziv.`
+Alice upućuje `call bob`, a Bob ne odgovara tokom intervala `RINGING_TIMEOUT`, definisanog u `src/voip/timeouts.py`. Poziv se automatski odbija i oba klijenta vraćaju se u IDLE.
 
 ## Testiranje
 
@@ -381,10 +428,10 @@ Automatizovani testovi koriste **pytest**; pokrivenost koda mjeri **pytest-cov**
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python -m pytest --cov=.
+python -m pytest --cov=voip
 ```
 
-Očekivani rezultat: svi testovi prolaze, a ukupna pokrivenost iznosi više od 75% (trenutno 100%). Detaljan izvještaj s nepokrivenim linijama prikazuje se u tabeli na kraju ispisa.
+Očekivani rezultat: Lokalna provjera tokom migracije na src/voip: 166 testova prolazi, uz ukupnu pokrivenost paketa od 93%. Dekoder još nije pokriven automatizovanim testovima. Rezultat zavisi od verzije koda i testova.
 
 | Fajl | Šta testira |
 |---|---|
@@ -402,8 +449,8 @@ Pokretanje samo jednog fajla: `python -m pytest tests/test_sip.py -v`.
 
 ## Poznata ograničenja
 
-- Sistem je podešen za rad na jednom računaru (`127.0.0.1`). Registrar sluša na adresi zadanoj konstantom `HOST` u `registar.py`; za rad među računarima u LAN-u potrebno je promijeniti tu adresu i pokretati klijente s opcijama `--host` i `--registrar-host`.
-- Registracije se čuvaju samo u memoriji. Nakon ponovnog pokretanja registrara klijenti se moraju ponovo prijaviti.
+- Sistem je podešen za rad na jednom računaru (`127.0.0.1`). Registrar sluša na adresi zadanoj konstantom `HOST` u `src/voip/registar.py`; za rad među računarima u LAN-u potrebno je promijeniti tu adresu i pokretati klijente s opcijama `--host` i `--registrar-host`.
+- Registracije se čuvaju u SQLite bazi i preživljavaju restart. Istek i automatsko osvježavanje registracija još su predmet zadatka #45; sačuvana adresa ne garantuje dostupnost klijenta.
 - Registrar prima zahtjev jednim `recv(1024)` i obrađuje veze redom.
 - Prenos govora još nije povezan s klijentom, pa se u pozivu razmjenjuje samo signalizacija.
 - Registrar nije još pakovan u Docker kontejner.
@@ -447,7 +494,7 @@ Rad je organizovan prema **Scrum** metodologiji. Zadaci se prate na GitHub Proje
 - Za svaku korisničku priču koristi se zasebna radna grana.
 - Promjene se predaju putem **pull requesta** povezanog s odgovarajućim issueom.
 - Prije spajanja u `main` pull request pregleda barem jedan član tima.
-- Prije otvaranja pull requesta pokrenite `python -m pytest --cov=.` i provjerite da svi testovi prolaze.
+- Prije otvaranja pull requesta pokrenite `python -m pytest --cov=voip` i provjerite da svi testovi prolaze.
 
 ## Tim
 

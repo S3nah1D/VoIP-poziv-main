@@ -1,9 +1,5 @@
 [run]
-source = .
-omit =
-    tests/*
-    test_*.py
-    conftest.py
+source = voip
 
 [report]
 show_missing = True

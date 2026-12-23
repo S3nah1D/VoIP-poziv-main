@@ -259,7 +259,7 @@ def scripted(client, *commands):
 
 def test_make_call_success(real_client):
     scripted(real_client, "180 Ringing", "200 OK")
-    with patch("accept_reject.socket.socket") as s:
+    with patch("voip.accept_reject.socket.socket") as s:
         conn = s.return_value.__enter__.return_value
         assert real_client.accept_reject.make_call("bob", ("127.0.0.1", 7000)) is True
     conn.connect.assert_called_once_with(("127.0.0.1", 7000))
@@ -268,14 +268,14 @@ def test_make_call_success(real_client):
 
 def test_make_call_busy(real_client):
     scripted(real_client, "486 Busy Here")
-    with patch("accept_reject.socket.socket"):
+    with patch("voip.accept_reject.socket.socket"):
         assert real_client.accept_reject.make_call("bob", ("h", 1)) is False
     assert real_client.state == "IDLE"
 
 
 def test_make_call_declined_after_ringing(real_client):
     scripted(real_client, "180 Ringing", "603 Decline")
-    with patch("accept_reject.socket.socket"):
+    with patch("voip.accept_reject.socket.socket"):
         assert real_client.accept_reject.make_call("bob", ("h", 1)) is False
     assert real_client.state == "IDLE"
 
@@ -284,13 +284,13 @@ def test_make_call_unmatched_reply_aborts_and_resets(real_client):
     real_client.accept_reject.receive_message = lambda c: msg(
         "180 Ringing", call_id="tudji", sender="bob", to="alice"
     )
-    with patch("accept_reject.socket.socket"):
+    with patch("voip.accept_reject.socket.socket"):
         assert real_client.accept_reject.make_call("bob", ("h", 1)) is False
     assert real_client.state == "IDLE"
 
 
 def test_make_call_connect_error(real_client, capsys):
-    with patch("accept_reject.socket.socket") as s:
+    with patch("voip.accept_reject.socket.socket") as s:
         s.return_value.__enter__.return_value.connect.side_effect = OSError("odbijeno")
         assert real_client.accept_reject.make_call("bob", ("h", 1)) is False
     assert "Greska pri pozivanju" in capsys.readouterr().out
@@ -298,7 +298,7 @@ def test_make_call_connect_error(real_client, capsys):
 
 def test_make_call_already_in_call(real_client):
     set_call(real_client, "ACTIVE")
-    with patch("accept_reject.socket.socket"):
+    with patch("voip.accept_reject.socket.socket"):
         assert real_client.accept_reject.make_call("bob", ("h", 1)) is False
     assert real_client.state == "ACTIVE"
 
@@ -334,7 +334,7 @@ def test_listen_spawns_thread_and_stops_on_oserror(real_client):
     server = MagicMock()
     c = MagicMock()
     server.accept.side_effect = [(c, ("h", 1)), OSError("zatvoren")]
-    with patch("accept_reject.threading.Thread") as T:
+    with patch("voip.accept_reject.threading.Thread") as T:
         real_client.accept_reject.listen(server)
     T.assert_called_once_with(
         target=real_client.accept_reject.handle_connection, args=(c,), daemon=True

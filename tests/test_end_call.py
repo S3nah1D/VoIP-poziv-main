@@ -1,12 +1,12 @@
 from unittest.mock import MagicMock, patch
 
-from end_call import EndCall
-from sip import SIPMessage
 from tests.conftest import FakeClient, msg
+from voip.end_call import EndCall
+from voip.sip import SIPMessage
 
 
 def patched_socket():
-    return patch("end_call.socket.socket", return_value=MagicMock())
+    return patch("voip.end_call.socket.socket", return_value=MagicMock())
 
 
 def test_lookup_address_delegates():
