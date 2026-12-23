@@ -424,14 +424,22 @@ Alice upućuje `call bob`, a Bob ne odgovara tokom intervala `RINGING_TIMEOUT`, 
 
 ## Testiranje
 
-Automatizovani testovi koriste **pytest**; pokrivenost koda mjeri **pytest-cov**. Mreža nije potrebna, soketi se zamjenjuju lažnim objektima.
+Automatizovani testovi koriste pytest, a pokrivenost paketa mjeri pytest-cov. Prije pokretanja instalirati paket i razvojne alate u virtualno okruženje:
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python -m pytest --cov=voip
+python -m pytest --cov=voip --cov-report=term-missing
 ```
 
-Očekivani rezultat: Lokalna provjera tokom migracije na src/voip: 166 testova prolazi, uz ukupnu pokrivenost paketa od 93%. Dekoder još nije pokriven automatizovanim testovima. Rezultat zavisi od verzije koda i testova.
+Lokalna provjera tokom migracije paketa, 23.12.2026. na Windowsu uz Python 3.15.2, pokazala je:
+**166 prolaznih testova i 93% ukupne pokrivenosti paketa**.
+Provjera je evidentirana u [PR-u #63](https://github.com/S3nah1D/VoIP-poziv-main/pull/63).
+
+To je rezultat navedene provjere, a ne garantovani rezultat budućih verzija.
+Dekoder `src/voip/g711_decoder.py` tada nije bio pokriven automatizovanim testovima.
+Pokrivenost pokazuje izvršene linije i sama ne dokazuje ispravnost.
+
+Pregled testnih fajlova:
 
 | Fajl | Šta testira |
 |---|---|
@@ -444,6 +452,7 @@ Očekivani rezultat: Lokalna provjera tokom migracije na src/voip: 166 testova p
 | `tests/test_hold_resume.py` | HOLD, RESUME, potvrde |
 | `tests/test_end_call.py` | BYE i potvrda završetka |
 | `tests/test_run_client.py` | Komande terminalskog klijenta |
+| `tests/test_wav_processing.py` | Segmentacija i rekonstrukcija WAV signala |
 
 Pokretanje samo jednog fajla: `python -m pytest tests/test_sip.py -v`.
 
@@ -468,45 +477,71 @@ Pokretanje samo jednog fajla: `python -m pytest tests/test_sip.py -v`.
 
 ## Mapa puta
 
-Razvoj je organizovan kroz sedam iteracija (sprintova).
+Razvoj se prati kroz iteracije, GitHub milestones i povezane zadatke.
 
-| Iteracija | Sadržaj | Status |
+| Iteracija | Obim | Stanje |
 |---|---|---|
-| 1 | Proizvod, Scrum i Git | ✅ Završeno |
-| 2 | Registracija, uspostavljanje poziva, prihvatanje, odbijanje, čekanje i završetak poziva, testovi | ✅ Implementirano |
-| 3–7 | Prenos govora (G.711, paketi, bafer), obrada izuzetaka, testiranje i završna integracija | 🚧 U toku / ⏳ Planirano |
+| 1 | Vizija proizvoda, zahtjevi, korisničke priče i arhitektura | Dokumentacija dostupna |
+| 2 | Registrar, uspostavljanje i upravljanje pozivom, signalizacijski testovi | Prototip implementiran |
+| 3 | Refaktoring, G.711 A-law kodek i obrada WAV fajlova | Moduli implementirani; govorni tok još nije povezan s klijentom |
+| 4 i 5 | Osvježavanje registracija, UDP prenos, govor u realnom vremenu, Docker, testiranje i integracija | U toku |
 
-**Product Backlog (početna procjena, 24 Story Pointa)**
+Aktuelni obim, zavisnosti i kriteriji prihvatanja navedeni su u [zadacima repozitorija](https://github.com/S3nah1D/VoIP-poziv-main/issues).
 
-| Oznaka | Korisnička priča | SP |
-|---|---|---|
-| US-01 | Registracija korisnika | 3 |
-| US-02 | Uspostavljanje poziva | 5 |
-| US-03 | Prihvatanje i odbijanje poziva | 5 |
-| US-04 | Dvosmjerni prenos zvuka | 8 |
-| US-05 | Završetak poziva | 3 |
+Isporuke se grupišu kroz [milestones](https://github.com/S3nah1D/VoIP-poziv-main/milestones),
+a status rada prati se na [Project ploči](https://github.com/users/ihadzihasa/projects/1).
+Plan narednih iteracija ažurira se nakon dogovora tima.
 
 ## Organizacija rada
 
-Rad je organizovan prema **Scrum** metodologiji. Zadaci se prate na GitHub Projects tabli *TSI-VoIP poziv* ([Product Backlog](https://github.com/users/ihadzihasa/projects/1), pristup za članove tima) sa statusima To Do, In Progress i Done.
+Rad je organizovan prema Scrum metodologiji. Zaduženja, procjene i statusi prate se na [Project ploči](https://github.com/users/ihadzihasa/projects/1).
 
-- `main` je stabilna grana i u nju se ne radi direktno.
-- Za svaku korisničku priču koristi se zasebna radna grana.
-- Promjene se predaju putem **pull requesta** povezanog s odgovarajućim issueom.
-- Prije spajanja u `main` pull request pregleda barem jedan član tima.
-- Prije otvaranja pull requesta pokrenite `python -m pytest --cov=voip` i provjerite da svi testovi prolaze.
+Pravila koda, dokumentacije, testiranja i Git postupka opisana su u [CONTRIBUTING.md](CONTRIBUTING.md).
+
+- Rad počinje iz ažurirane grane `main`.
+- Izmjene se razvijaju u radnoj grani povezanoj s issueom.
+- Promjene se predaju kroz pull request prema `main`.
+- Završnu verziju prije spajanja pregleda najmanje jedan drugi član tima.
+- Zadatak se zatvara nakon provjere kriterija prihvatanja.
+
+Za izmjene Python koda pokrenuti:
+
+```bash
+python -m pytest --cov=voip --cov-report=term-missing
+python -m ruff check .
+python -m ruff format --check .
+```
+
+Za izmjene dokumentacije pregledati sadržaj, naredbe i linkove te pokrenuti:
+
+```bash
+git diff --check
+```
+
+Rezultate relevantnih provjera navesti u PR-u. Dok GitHub Actions nije uveden kroz zadatak #54, provjere se izvršavaju lokalno.
 
 ## Tim
 
-| Član | GitHub | Uloga |
-|---|---|---|
-| Ilda Hadzihasanovic | [@ihadzihasa](https://github.com/ihadzihasa) | Scrum Master: koordinacija tima, praćenje zadataka, dnevnik rada |
-| Azel Kuldija | [@akuldija1](https://github.com/akuldija1) | Vizija proizvoda |
-| Senahid Behmen | [@S3nah1D](https://github.com/S3nah1D) | Analiza funkcionalnih zahtjeva |
-| Erma Osmanovic | [@eosmanovic1](https://github.com/eosmanovic1) | Korisničke priče |
-| Lamija Katica | [@lkatica1](https://github.com/lkatica1) | Kriteriji prihvatanja |
-| Omar Basic | [@obasic1](https://github.com/obasic1) | Osnovna arhitektura sistema |
-| Amer Jusic | [@juusaa](https://github.com/juusaa) | GitHub repozitorij i README |
+| Član | GitHub |
+|---|---|
+| Ilda Hadzihasanovic | [@ihadzihasa](https://github.com/ihadzihasa) |
+| Azel Kuldija | [@akuldija1](https://github.com/akuldija1) |
+| Senahid Behmen | [@S3nah1D](https://github.com/S3nah1D) |
+| Erma Osmanovic | [@eosmanovic1](https://github.com/eosmanovic1) |
+| Lamija Katica | [@lkatica1](https://github.com/lkatica1) |
+| Omar Basic | [@obasic1](https://github.com/obasic1) |
+| Amer Jusic | [@juusaa](https://github.com/juusaa) |
+
+### Scrum Master po iteracijama
+
+| Iteracija | Scrum Master |
+|---|---|
+| 1 | Ilda Hadzihasanovic |
+| 2 | Senahid Behmen |
+| 3 | Azel Kuldija |
+| 4 i 5 | Omar Basic |
+
+Aktuelna zaduženja, procjene i statusi zadataka prate se na [Project ploči](https://github.com/users/ihadzihasa/projects/1).
 
 ## Licenca
 
