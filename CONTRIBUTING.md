@@ -222,7 +222,7 @@ Priču razraditi prema INVEST: vrijedna, procjenjiva, dovoljno mala i provjerlji
 
 Milestone predstavlja sprint ili dogovorenu isporuku, s ciljem i stvarnim rokom. Ako iteracije 4 i 5 imaju zajednički cilj i plan, zajednički milestone je prihvatljiv uz dogovor sa Scrum Masterom. Ranije završene zadatke moguće je naknadno grupisati, uz napomenu da je riječ o historijskoj organizaciji, bez izmišljenih datuma.
 
-**Predloženi skup labela:** `type:story`, `type:task`, `type:bug`, `type:docs`, `type:debt`; `area:signaling`, `area:media`, `area:codec`, `area:registrar`, `area:tooling`; `priority:high`, `priority:medium`, `priority:low`; `blocked`. Uvođenje i mapiranje postojećih labela provodi se zasebno. Status je polje ploče; ne dupliramo ga dodatnim labelama.
+**Uvedeni skup labela:** `type:story`, `type:task`, `type:bug`, `type:docs`, `type:debt`; `area:signaling`, `area:media`, `area:codec`, `area:registrar`, `area:tooling`; `priority:high`, `priority:medium`, `priority:low`; `blocked`. Aktivnim zadacima dodijeljene su odgovarajuće labele. Status je polje ploče; ne dupliramo ga dodatnim labelama.
 
 Tok: **Novo → Backlog/Icebox → Sprint/Ready → In Progress → Review → Done**. Nazive prilagoditi postojećoj ploči tako da ostanu jednoznačni.
 
@@ -326,7 +326,7 @@ Opis spremnog PR-a sadrži problem i rezultat, povezani issue, bitne promjene, t
 - Recenzent provjerava kriterije prihvatanja, ugovor, resurse, greške, testove, dokumentaciju i obim. Kozmetički prijedlog jasno označiti kao neblokirajući.
 - Prije spajanja provjeriti ciljnu granu i promjene na njoj. Za zajedničke module uključiti članove čiji ih kod koristi.
 
-**Zaštita `main` — postavka administratora:** zahtijevati PR, najmanje jedno odobrenje, razrješenje razgovora i relevantne uspješne provjere kada postoje. Zabraniti force push i brisanje zaštićene grane. Stvarna dostupnost i prava provjeravaju se u postavkama; ovaj dokument zaštitu ne uključuje automatski. Ne zahtijevati naziv CI provjere koja još nije izvršena. Ne uključivati linearnu historiju uz dogovorene merge commitove.
+**Zaštita `main` — dogovorene postavke:** zahtijeva se pull request, a force push i brisanje zaštićene grane nisu dozvoljeni. Pregled najmanje jednog drugog člana tima obavezno je pravilo saradnje; automatsko zahtijevanje odobrenja i razrješenja razgovora nije uključeno u trenutni dogovor. CI provjere uvode se kroz #54; do tada se relevantne provjere izvršavaju lokalno i evidentiraju u PR-u. Ne zahtijevati naziv CI provjere koja još nije izvršena. Ne uključivati linearnu historiju uz dogovorene merge commitove. Promjene zaštite tim dogovara zasebno i usklađuje s ovim dokumentom.
 
 ## 14. Testiranje
 
