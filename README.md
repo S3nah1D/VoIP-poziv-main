@@ -412,12 +412,12 @@ Pokretanje samo jednog fajla: `python -m pytest tests/test_sip.py -v`.
 
 | Dokument | Opis |
 |---|---|
-| [Vizija proizvoda](docs/vizija_proizvoda.pdf) | Ciljna grupa, problemi koje proizvod rješava, kriteriji uspjeha |
-| [Funkcionalni zahtjevi](docs/funkcionalni_zahtjevi.pdf) ([LaTeX](docs/funkcionalni_zahtjevi.tex)) | Očekivano ponašanje sistema i granice obima |
-| [Osnovna arhitektura sistema](docs/osnovna_arhitektura_sistema.pdf) | Komponente i njihove veze |
-| [Korisničke priče](docs/korisnicke_price.pdf) | Zahtjevi iz perspektive korisnika |
-| [Kriteriji prihvatanja](docs/kriteriji_prihvatanja.pdf) | Uslovi za završenost funkcionalnosti i način provjere |
-| [Implementacija signalizacije poziva](docs/Implementacija%20signalizacije%20poziva.pdf) | Opis implementacije signalizacije poziva |
+| [Vizija proizvoda](docs/iteracija-1/vizija_proizvoda.pdf) | Ciljna grupa, problemi koje proizvod rješava, kriteriji uspjeha |
+| [Funkcionalni zahtjevi](docs/iteracija-1/funkcionalni_zahtjevi.pdf) ([LaTeX](docs/iteracija-1/funkcionalni_zahtjevi.tex)) | Očekivano ponašanje sistema i granice obima |
+| [Osnovna arhitektura sistema](docs/iteracija-1/osnovna_arhitektura_sistema.pdf) | Komponente i njihove veze |
+| [Korisničke priče](docs/iteracija-1/korisnicke_price.pdf) | Zahtjevi iz perspektive korisnika |
+| [Kriteriji prihvatanja](docs/iteracija-1/kriteriji_prihvatanja.pdf) | Uslovi za završenost funkcionalnosti i način provjere |
+| [Implementacija signalizacije poziva](docs/iteracija-2/Implementacija%20signalizacije%20poziva.pdf) | Opis implementacije signalizacije poziva |
 
 ## Mapa puta
 
