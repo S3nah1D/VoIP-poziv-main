@@ -40,14 +40,14 @@ import socket
 import threading
 import time
 
-from accept_reject import AcceptReject
-from call_ringing import CallRinging
-from end_call import EndCall
-from hold_resume import HoldResume
-from sip import SIPMessage
+from voip.accept_reject import AcceptReject
+from voip.call_ringing import CallRinging
+from voip.end_call import EndCall
+from voip.hold_resume import HoldResume
+from voip.sip import SIPMessage
 
 # US-07: Uvoz vremenskog ogranicenja
-from timeouts import SOCKET_TIMEOUT
+from voip.timeouts import SOCKET_TIMEOUT
 
 REGISTRAR_IP = "127.0.0.1"
 REGISTRAR_PORT = 5060

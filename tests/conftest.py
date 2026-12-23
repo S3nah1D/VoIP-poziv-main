@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from sip import SIPMessage
+from voip.sip import SIPMessage
 
 
 class FakeClient:
@@ -80,10 +80,10 @@ def real_client():
     import importlib
     import sys
 
-    for name in ("call_ringing", "accept_reject", "client"):
+    for name in ("voip.call_ringing", "voip.accept_reject", "voip.client"):
         mod = sys.modules.get(name)
         # ukloni eventualne zamjenske module iz test_client.py
         if mod is not None and not hasattr(mod, "__file__"):
             sys.modules.pop(name)
-    client = importlib.import_module("client")
+    client = importlib.import_module("voip.client")
     return client.VoIPClient("alice", 6000)

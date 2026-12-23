@@ -1,6 +1,6 @@
 import pytest
 
-from g711 import encode_alaw, linear_to_alaw
+from voip.g711 import encode_alaw, linear_to_alaw
 
 
 @pytest.mark.parametrize(

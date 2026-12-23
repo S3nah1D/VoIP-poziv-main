@@ -1,4 +1,4 @@
-from sip import SIPMessage
+from voip.sip import SIPMessage
 
 
 def test_defaults():

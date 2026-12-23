@@ -5,23 +5,23 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from sip import SIPMessage
+from voip.sip import SIPMessage
 
 
 @pytest.fixture
 def client_module(monkeypatch):
     """Uvozi client.py uz zamjenske call_ringing i accept_reject module,
     tako da se VoIPClient testira izolovano od njih."""
-    call_ringing = types.ModuleType("call_ringing")
+    call_ringing = types.ModuleType("voip.call_ringing")
     call_ringing.CallRinging = MagicMock(name="CallRinging")
-    accept_reject = types.ModuleType("accept_reject")
+    accept_reject = types.ModuleType("voip.accept_reject")
     accept_reject.AcceptReject = MagicMock(name="AcceptReject")
-    monkeypatch.setitem(sys.modules, "call_ringing", call_ringing)
-    monkeypatch.setitem(sys.modules, "accept_reject", accept_reject)
-    monkeypatch.delitem(sys.modules, "client", raising=False)
-    module = importlib.import_module("client")
+    monkeypatch.setitem(sys.modules, "voip.call_ringing", call_ringing)
+    monkeypatch.setitem(sys.modules, "voip.accept_reject", accept_reject)
+    monkeypatch.delitem(sys.modules, "voip.client", raising=False)
+    module = importlib.import_module("voip.client")
     yield module
-    sys.modules.pop("client", None)
+    sys.modules.pop("voip.client", None)
 
 
 @pytest.fixture
@@ -76,7 +76,7 @@ def test_handlers_registered(vc):
 
 def test_send_to_registrar_roundtrip(vc):
     sock = fake_registrar(b"200 OK\nCall-ID: 100\n\n")
-    with patch("client.socket.socket", return_value=sock):
+    with patch("voip.client.socket.socket", return_value=sock):
         r = vc.send_to_registrar(SIPMessage("REGISTER", {"From": "alice"}))
     sock.connect.assert_called_once_with(("127.0.0.1", 5060))
     assert sock.sendall.call_args[0][0].startswith(b"REGISTER")
@@ -84,7 +84,7 @@ def test_send_to_registrar_roundtrip(vc):
 
 
 def test_send_to_registrar_empty_response(vc):
-    with patch("client.socket.socket", return_value=fake_registrar(b"")):
+    with patch("voip.client.socket.socket", return_value=fake_registrar(b"")):
         with pytest.raises(ConnectionError):
             vc.send_to_registrar(SIPMessage("LOOKUP"))
 

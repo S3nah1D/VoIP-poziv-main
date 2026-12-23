@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tsi-voip"
+version = "0.1.0"
+description = "Studentski VoIP sistem s vlastitom signalizacijom i G.711 A-law kodekom"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "scipy",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["voip*"]
+namespaces = false

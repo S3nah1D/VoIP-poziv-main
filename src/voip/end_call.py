@@ -36,7 +36,7 @@ Zavisnosti:
 import socket
 
 # US-07: Uvoz vremenskog ogranicenja
-from timeouts import SOCKET_TIMEOUT
+from voip.timeouts import SOCKET_TIMEOUT
 
 
 class EndCall:

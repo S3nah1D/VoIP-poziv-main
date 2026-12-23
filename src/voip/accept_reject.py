@@ -19,10 +19,10 @@ US-07: Vremenska ogranicenja sada se definisu u timeouts.py.
 import socket
 import threading
 
-from sip import SIPMessage
+from voip.sip import SIPMessage
 
 # US-07: Uvoz vremenskih ogranicenja
-from timeouts import RINGING_TIMEOUT, SOCKET_TIMEOUT
+from voip.timeouts import RINGING_TIMEOUT, SOCKET_TIMEOUT
 
 
 class AcceptReject:

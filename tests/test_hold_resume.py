@@ -2,12 +2,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hold_resume import HoldResume
 from tests.conftest import FakeClient, msg
+from voip.hold_resume import HoldResume
 
 
 def patched_socket():
-    return patch("hold_resume.socket.socket", return_value=MagicMock())
+    return patch("voip.hold_resume.socket.socket", return_value=MagicMock())
 
 
 def test_handle_hold_ok(capsys):

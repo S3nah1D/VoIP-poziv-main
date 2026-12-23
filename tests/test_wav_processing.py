@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.io import wavfile
 
-from wav_processing import SAMPLE_RATE, obradi_wav
+from voip.wav_processing import SAMPLE_RATE, obradi_wav
 
 
 def test_wav_processing():

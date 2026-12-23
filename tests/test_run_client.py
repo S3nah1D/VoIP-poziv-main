@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-import run_client
+from voip import run_client
 
 
 @pytest.fixture
@@ -68,7 +68,7 @@ def test_command_case_insensitive(cl):
 
 def test_call_starts_thread(cl):
     cl.end_call.lookup_address.return_value = ("127.0.0.1", 7000)
-    with patch("run_client.threading.Thread") as T:
+    with patch("voip.run_client.threading.Thread") as T:
         run_client.run_command(cl, "call bob")
     T.assert_called_once_with(
         target=cl.accept_reject.make_call,
@@ -82,7 +82,7 @@ def test_call_prompts_for_target(cl):
     cl.end_call.lookup_address.return_value = ("h", 1)
     with (
         patch("builtins.input", return_value="bob"),
-        patch("run_client.threading.Thread"),
+        patch("voip.run_client.threading.Thread"),
     ):
         run_client.run_command(cl, "call")
     cl.end_call.lookup_address.assert_called_once_with("bob")
@@ -102,7 +102,7 @@ def test_call_when_busy(cl, capsys):
 
 def test_call_unregistered(cl):
     cl.end_call.lookup_address.return_value = None
-    with patch("run_client.threading.Thread") as T:
+    with patch("voip.run_client.threading.Thread") as T:
         run_client.start_call(cl, "nema")
     T.assert_not_called()
 
@@ -126,9 +126,9 @@ def run_main(register_result=None, register_error=None, inputs=("exit",)):
         vc.register_user.return_value = register_result
     with (
         patch.object(sys, "argv", ["run_client.py", "alice"]),
-        patch("run_client.socket.socket", return_value=server),
-        patch("run_client.VoIPClient", return_value=vc),
-        patch("run_client.threading.Thread") as T,
+        patch("voip.run_client.socket.socket", return_value=server),
+        patch("voip.run_client.VoIPClient", return_value=vc),
+        patch("voip.run_client.threading.Thread") as T,
         patch("builtins.input", side_effect=list(inputs)),
     ):
         code = run_client.main()

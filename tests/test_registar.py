@@ -2,8 +2,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from registar import RegistrarServer
-from sip import SIPMessage
+from voip.registar import RegistrarServer
+from voip.sip import SIPMessage
 
 
 def req(command, **headers):
@@ -117,7 +117,7 @@ def test_start_handles_request_and_keyboard_interrupt(server, capsys):
     conn.__enter__.return_value = conn
     conn.recv.return_value = b"LOOKUP\nTo: x\n\n"
     sock = _fake_socket_module([(conn, ("1.1.1.1", 1)), KeyboardInterrupt()])
-    with patch("registar.socket.socket", return_value=sock):
+    with patch("voip.registar.socket.socket", return_value=sock):
         server.start()
     sock.bind.assert_called_once_with((server.host, server.port))
     assert "Zaustavljen" in capsys.readouterr().out
@@ -128,6 +128,6 @@ def test_start_survives_connection_error(server, capsys):
     conn.__enter__.return_value = conn
     conn.recv.side_effect = OSError("puklo")
     sock = _fake_socket_module([(conn, ("1.1.1.1", 1)), KeyboardInterrupt()])
-    with patch("registar.socket.socket", return_value=sock):
+    with patch("voip.registar.socket.socket", return_value=sock):
         server.start()
     assert "Greška pri obradi" in capsys.readouterr().out

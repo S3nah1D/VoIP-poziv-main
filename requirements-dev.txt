@@ -1,5 +1,4 @@
+-e .
 pytest
 pytest-cov
-numpy
-scipy
 ruff
