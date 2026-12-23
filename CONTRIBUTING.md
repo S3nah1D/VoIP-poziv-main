@@ -6,7 +6,7 @@ Ovaj dokument određuje zajednička pravila razvoja, pregleda koda, testiranja i
 
 Pravila se usvajaju pregledom ovog dokumenta kroz pull request (PR). Od spajanja tog PR-a primjenjuju se na novi i izmijenjeni kod. Stariji kod usklađuje se postepeno, kroz zasebne zadatke; postojeće odstupanje samo po sebi nije razlog da se zaustavi nepovezana funkcionalnost.
 
-**Ovaj dokument nije dokaz da su alati, zaštita grane ili planirana struktura već uvedeni.** Stvarno stanje određuju fajlovi i postavke repozitorija. Dok migracija nije spojena, članovi koriste postojeće putanje i importe.
+Izvorni kod nalazi se u `src/voip/`, a Ruff je konfigurisan kroz `ruff.toml`. Članovi koriste putanje, importe i naredbe navedene u aktuelnom README-u. Stvarno stanje automatizacije i zaštite grana određuju fajlovi i postavke repozitorija.
 
 - Aktivni razvoj kolega nastavlja se u njihovim radnim granama.
 - Organizacijske izmjene ne mijenjaju protokol, algoritme kodeka ili ponašanje poziva.
@@ -33,70 +33,81 @@ Product Owner vodi prioritete i prihvatanje rezultata. Scrum Master koordinira p
 
 ## 3. Postavljanje okruženja
 
-Podržane verzije Pythona određuju README, konfiguracija paketa i CI. Ne podižemo minimalnu verziju zbog sintaksne pogodnosti bez dogovora i provjere zavisnosti. Python 3.13 može se koristiti za lokalni razvoj ako sve zavisnosti i testovi rade.
+Paket zahtijeva Python 3.11 ili noviji, prema `pyproject.toml`. Promjena minimalne verzije zahtijeva dogovor i provjeru zavisnosti.
 
-### Windows PowerShell — postojeća struktura
+### Windows PowerShell
 
 ```powershell
-git clone https://github.com/juusaa/VoIP-poziv-main.git
+git clone https://github.com/S3nah1D/VoIP-poziv-main.git
 cd VoIP-poziv-main
-py -3.13 -m venv .venv
+py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest --cov=. --cov-report=term-missing
+.\.venv\Scripts\python.exe -m pytest --cov=voip --cov-report=term-missing
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff format --check .
 ```
 
-Aktivacija je opciona. Direktna putanja do Pythona radi bez izmjene PowerShell execution policyja. Ako je aktivacija dozvoljena:
+Aktivacija je opciona. Direktna putanja do Pythona omogućava izvršavanje naredbi bez aktivacije okruženja. Ako je aktivacija dozvoljena:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python -m pytest --cov=. --cov-report=term-missing
 ```
 
-### Linux — postojeća struktura
+Nakon aktivacije umjesto pune putanje koristiti `python`.
+
+### Linux
 
 ```bash
-git clone https://github.com/juusaa/VoIP-poziv-main.git
+git clone https://github.com/S3nah1D/VoIP-poziv-main.git
 cd VoIP-poziv-main
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m pytest --cov=. --cov-report=term-missing
+.venv/bin/python -m pytest --cov=voip --cov-report=term-missing
+.venv/bin/python -m ruff check .
+.venv/bin/python -m ruff format --check .
 ```
 
-Virtualno okruženje ne ide u Git. Instaliranje biblioteka na jednom računaru ne instalira ih kolegama. Nakon promjene zavisnosti ponovo instalirati odgovarajući requirements fajl. Za grafički primjer može biti potreban Matplotlib; dok nije deklarisan, to je evidentiran nedostatak zavisnosti, a ne razlog da ga pretpostavimo instaliranim.
+`requirements-dev.txt` instalira projekat u editable režimu i razvojne alate. Izvršne zavisnosti deklarisane su u `pyproject.toml`. Nakon promjene deklaracija ponoviti instalaciju.
 
-**Planirano:** razdvajanje izvršnih i razvojnih zavisnosti, ponovljive testirane verzije i instalacija paketa nakon strukturne migracije. Nove naredbe objavljuju se tek kada rade iz čistog klona. `pip freeze` koristiti iz čistog projektnog okruženja; ne prepisivati zajedničke zavisnosti paketima iz globalnog Pythona.
+Matplotlib je dodatna zavisnost za grafički primjer; postupak je opisan u `examples/README.md`.
+
+Virtualno okruženje ne ide u Git. `pip freeze` koristiti iz čistog projektnog okruženja; ne prepisivati zajedničke zavisnosti paketima iz globalnog Pythona. Ponovljiv izbor verzija zavisnosti ostaje zaseban zadatak.
 
 ## 4. Organizacija direktorija
 
-### Trenutna faza
-
-Dok migracija nije spojena, izvršni moduli ostaju na postojećim lokacijama. Automatski testovi pripadaju direktoriju `tests/`. Nove eksperimentalne skripte ne dodajemo pod nazivom `test_*.py` u glavni direktorij.
-
-### Ciljna struktura — planirano
+Izvorni kod nalazi se u paketu `src/voip/`. Importe pišemo kroz naziv paketa, npr. `from voip.sip import SIPMessage`.
 
 | Putanja | Sadržaj |
 | --- | --- |
 | `src/voip/` | Izvorni Python paket |
-| `tests/` | Jedinični, integracijski i sistemski testovi |
-| `examples/` | Pokretljive demonstracije, crtanje i ogledna WAV obrada |
-| `scripts/` | Automatizacija provjera i eksperimenata, kada je potrebna |
-| `docs/` | Uputstva, arhitektura, protokol i dokumentacija iteracija |
-| `docs/adr/` | Arhitektonske odluke |
-| `docs/images/` | Namjenske slike korištene u dokumentaciji |
-| `tests/data/` | Mali neophodni testni ulazi s navedenim porijeklom |
+| `tests/` | Automatski testovi |
+| `examples/` | Demonstracije kodeka, crtanje i WAV obrada |
+| `docs/iteracija-1/` | Dokumentacija prve iteracije |
+| `docs/iteracija-2/` | Dokumentacija druge iteracije |
 | `.github/ISSUE_TEMPLATE/` | Issue predlošci |
-| `.github/workflows/` | Automatizovane provjere kada budu implementirane |
+| `.github/pull_request_template.md` | PR predložak |
 | `README.md` | Pregled projekta i početak rada |
 | `CONTRIBUTING.md` | Pravila doprinosa |
-| `pyproject.toml` | Konfiguracija paketa i alata nakon uvođenja |
+| `pyproject.toml` | Konfiguracija paketa i izvršne zavisnosti |
+| `requirements-dev.txt` | Instalacija paketa i razvojnih alata |
+| `ruff.toml` | Pravila lint provjere i formatiranja |
+| `pytest.ini` | Konfiguracija testova |
+| `.coveragerc` | Konfiguracija pokrivenosti |
+| `.editorconfig` | Postavke uređivača |
+| `.gitattributes` | Pravila završetaka redova |
+| `.gitignore` | Isključivanje lokalnih i generisanih fajlova |
+
+Početne skripte `registar.py` i `run_client.py` u korijenu pozivaju implementacije iz paketa. Pokretanje registrara kroz korijensku skriptu koristi `registar.db` pored te skripte. Postojeću lokalnu bazu ne premještamo niti brišemo tokom reorganizacije.
+
+Direktoriji `scripts/`, `docs/adr/`, `docs/images/` i `tests/data/` uvode se kada postoji odgovarajući sadržaj. Automatizovane provjere u `.github/workflows/` uvode se kroz zadatak #54.
 
 Ne pravimo prazne direktorije samo radi izgleda. Novi podpaket uvodi se kada ima jasnu odgovornost. Premještanje mora obuhvatiti importe, CLI, testove, konfiguraciju pokrivenosti i dokumentacijske linkove. Ne dodajemo ad hoc izmjene `sys.path` da bismo prikrili problem pakovanja.
 
-Kompatibilne početne skripte `registar.py` i `run_client.py` zadržavaju se tokom najavljene migracije ako ih kolege koriste. Uklanjanje zahtijeva objavljene zamjenske naredbe i provjeru čistog klona.
+Uklanjanje početnih skripti zahtijeva dogovor s timom, dokumentovane zamjenske naredbe i provjeru čistog klona.
 
 ## 5. Pravila pisanja Python koda
 
-Osnova su [PEP 8](https://peps.python.org/pep-0008/) i [PEP 257](https://peps.python.org/pep-0257/). Projektna dopuna je širina formatiranja od 88 znakova, koju će kontrolisati Ruff. To nije tvrdnja da PEP 8 propisuje 88 znakova.
+Osnova su [PEP 8](https://peps.python.org/pep-0008/) i [PEP 257](https://peps.python.org/pep-0257/). Projektna dopuna je širina formatiranja od 88 znakova, koju kontroliše Ruff prema konfiguraciji u `ruff.toml`. To nije tvrdnja da PEP 8 propisuje 88 znakova.
 
 ### Format i nazivi
 
@@ -339,19 +350,19 @@ Testovi provjeravaju ponašanje i ugovor, ne samo poziv metode. `print` ili uspj
 Trenutna lokalna provjera iz aktiviranog okruženja:
 
 ```bash
-python -m pytest --cov=. --cov-report=term-missing
+python -m pytest --cov=voip --cov-report=term-missing
 ```
 
 Pokrivenost mjeri izvršene linije, ne dokazuje ispravnost. Raniji zadatak traži više od 75%; tu granicu ne predstavljamo kao opći zahtjev iz predavanja. Ne izuzimamo funkcionalne module da bi procenat rastao. README navodi rezultat uz datum/commit i uslove ili upućuje na provjerljiv CI izvještaj.
 
-### Formatiranje i lint — nakon uvođenja Ruff konfiguracije
+### Formatiranje i lint
 
 ```bash
 python -m ruff check .
 python -m ruff format --check .
 ```
 
-Prije uvođenja ove naredbe nisu obavezna raspoloživa provjera. Konfiguracija, razvojna zavisnost i početno usklađivanje uvode se zajedno; tada provjere postaju uslov PR-a. Ne uključivati nesigurne automatske ispravke bez pregleda diff-a. CI se usklađuje s odgovornim za zadatak #54.
+Obje provjere obavezne su prije predaje PR-a. Ne uključivati nesigurne automatske ispravke bez pregleda diff-a. Dok CI nije uveden, autor izvršava provjere lokalno i bilježi rezultate u PR-u. Automatizacija se usklađuje s odgovornim za zadatak #54.
 
 ## 15. Projektna dokumentacija
 
@@ -377,7 +388,7 @@ Dnevnik navodi stvarni doprinos, datum, issue/PR, postupak i rezultat provjere t
 
 ## 16. Zavisnosti, rezultati i fajlovi koji ne idu u Git
 
-**Planirano razdvajanje:** izvršne zavisnosti u `requirements.txt` ili deklaraciji paketa; razvojne u `requirements-dev.txt` uz pozivanje izvršnih. Dok to nije spojeno, postojeći fajl ostaje važeći način instalacije.
+Izvršne zavisnosti deklarisane su u `pyproject.toml`. Fajl `requirements-dev.txt` uključuje projekat kroz `-e .` i razvojne alate. Dodatne zavisnosti primjera dokumentuju se u `examples/README.md`.
 
 Svaka nova biblioteka zahtijeva razlog, deklaraciju zavisnosti i provjeru podržanih Python/OS verzija. Projektni G.711 codec ostaje vlastita implementacija prema zadatku; referentnu biblioteku za testiranje ne predstavljati kao vlastiti codec.
 
@@ -422,7 +433,7 @@ Predavanja 2026. predstavljaju primarni nastavni okvir. Stariji dostavljeni mate
 | Predavanje 7 (2026), slajdovi 13–18, 21–38 | TDD, fixture, granice, tolerancije, coverage i scenariji stanja |
 | Predavanje 8 (2026), slajdovi 9–12, 17–29 | Složenost, validacija, izuzeci, timeout i logovanje |
 | [PEP 8](https://peps.python.org/pep-0008/), [PEP 257](https://peps.python.org/pep-0257/) | Python stil i docstring konvencije |
-| [Ruff dokumentacija](https://docs.astral.sh/ruff/) | Planirana automatizacija stila |
+| [Ruff dokumentacija](https://docs.astral.sh/ruff/) | Provjera i formatiranje koda prema `ruff.toml` |
 | [GitHub dokumentacija](https://docs.github.com/en) | PR-ovi, zaštita grana, predlošci i milestones |
 
 Engleski identifikatori, Google-style docstringovi, format commitova s tipom, Ruff i 88 znakova su **projektni izbori**, a ne navodni obavezni zahtjevi profesora. Vrijednosti, poruke i algoritmi iz nastavnih primjera moraju se provjeriti prema vlastitom A-law codecu i specifikaciji protokola.
