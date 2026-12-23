@@ -59,9 +59,18 @@ def test_components_receive_client(client_module):
 
 def test_handlers_registered(vc):
     assert set(vc.handlers) == {
-        "INVITE", "180 Ringing", "200 OK", "ACK", "603 Decline",
-        "486 Busy Here", "400 Bad Request", "302 Moved Temporarily",
-        "404 Not Found", "BYE", "HOLD", "RESUME",
+        "INVITE",
+        "180 Ringing",
+        "200 OK",
+        "ACK",
+        "603 Decline",
+        "486 Busy Here",
+        "400 Bad Request",
+        "302 Moved Temporarily",
+        "404 Not Found",
+        "BYE",
+        "HOLD",
+        "RESUME",
     }
 
 
@@ -114,7 +123,8 @@ def test_dispatch_unknown(vc):
 def test_lookup_address_end_to_end(vc):
     """EndCall.lookup_address -> lookup_user -> dispatch (302) -> adresa."""
     vc.send_to_registrar = MagicMock(
-        return_value=SIPMessage("302 Moved Temporarily", {"Contact": "127.0.0.1:7000"}))
+        return_value=SIPMessage("302 Moved Temporarily", {"Contact": "127.0.0.1:7000"})
+    )
     assert vc.end_call.lookup_address("bob") == ("127.0.0.1", 7000)
 
 

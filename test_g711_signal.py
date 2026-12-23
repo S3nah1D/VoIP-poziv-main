@@ -1,5 +1,7 @@
 import math
+
 import matplotlib.pyplot as plt
+
 from g711 import encode_alaw
 from g711_decoder import decode_alaw
 
@@ -12,10 +14,7 @@ N = int(fs * duration)
 
 t = [n / fs for n in range(N)]
 
-original = [
-    int(amplitude * math.sin(2 * math.pi * f * time))
-    for time in t
-]
+original = [int(amplitude * math.sin(2 * math.pi * f * time)) for time in t]
 
 encoded = encode_alaw(original)
 decoded = decode_alaw(encoded)

@@ -40,8 +40,8 @@ Napomena:
     a ne potpunu implementaciju SIP standarda.
 """
 
-class SIPMessage:
 
+class SIPMessage:
     def __init__(self, command, headers=None, body=""):
         self.command = command
         self.headers = headers if headers is not None else {}
@@ -58,7 +58,7 @@ class SIPMessage:
         message += "\n"
         message += self.body
 
-        return message 
+        return message
 
     # Pretvaranje tekstualne poruke u objekat
     @classmethod
@@ -78,5 +78,3 @@ class SIPMessage:
                 headers[key.strip()] = value.strip()
 
         return cls(command, headers, body)
-
-    

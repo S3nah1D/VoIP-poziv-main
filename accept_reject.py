@@ -1,4 +1,3 @@
-
 """Prihvatanje, odbijanje i mrežna obrada VoIP poziva.
 
 AcceptReject koristi zajednički VoIPClient objekat. Ne kreira
@@ -23,7 +22,7 @@ import threading
 from sip import SIPMessage
 
 # US-07: Uvoz vremenskih ogranicenja
-from timeouts import SOCKET_TIMEOUT, RINGING_TIMEOUT
+from timeouts import RINGING_TIMEOUT, SOCKET_TIMEOUT
 
 
 class AcceptReject:
@@ -36,7 +35,6 @@ class AcceptReject:
     """
 
     def __init__(self, client):
-
         """Poveži obradu sa zajedničkim klijentom.
 
         Args:
@@ -48,7 +46,7 @@ class AcceptReject:
         # Dispatcher za odluku korisnika
         self.decision_handlers = {
             "ACCEPT": self.complete_accept,
-            "REJECT": self.complete_reject
+            "REJECT": self.complete_reject,
         }
 
         # Dispatcher za razlicita znacenja 200 OK
@@ -57,12 +55,11 @@ class AcceptReject:
             "RINGING": self.confirm_accept,
             "HOLD_PENDING": self.client.hold_resume.handle_confirmation,
             "RESUME_PENDING": self.client.hold_resume.handle_confirmation,
-            "BYE_PENDING": self.client.end_call.handle_confirmation
+            "BYE_PENDING": self.client.end_call.handle_confirmation,
         }
 
     # Prijem kompletne signalizacijske poruke
     def receive_message(self, connection):
-
         """Primi jednu poruku bez tijela i pretvori je u SIPMessage.
 
         Čitanje do praznog reda zadržava narednu poruku u soketu.
@@ -83,23 +80,17 @@ class AcceptReject:
         data = bytearray()
 
         while b"\n\n" not in data and b"\r\n\r\n" not in data:
-
             chunk = connection.recv(1)
 
             if not chunk:
-                raise ConnectionError(
-                    "Veza prekinuta prije prijema poruke."
-                )
+                raise ConnectionError("Veza prekinuta prije prijema poruke.")
 
             data.extend(chunk)
 
-        return SIPMessage.parse(
-            data.decode("utf-8")
-        )
+        return SIPMessage.parse(data.decode("utf-8"))
 
     # Provjera podataka primljene poruke
     def valid_message(self, message):
-
         """Provjeri pripada li poruka tekućem pozivu.
 
         Args:
@@ -113,7 +104,6 @@ class AcceptReject:
             Konkretni handler mora provjeriti i stanje operacije.
         """
         with self.client.lock:
-
             return (
                 self.client.call_id is not None
                 and message.headers.get("Call-ID") == self.client.call_id
@@ -123,14 +113,12 @@ class AcceptReject:
 
     # Prihvatanje dolaznog poziva
     def accept_call(self):
-
         """Zabilježi prihvatanje i obavijesti nit dolaznog poziva.
 
         Returns:
             bool: True samo ako je klijent bio u stanju INCOMING.
         """
         with self.client.lock:
-
             if self.client.state != "INCOMING":
                 print("Nema dolaznog poziva.")
                 return False
@@ -143,14 +131,12 @@ class AcceptReject:
 
     # Odbijanje dolaznog poziva
     def reject_call(self):
-
         """Zabilježi odbijanje i obavijesti nit dolaznog poziva.
 
         Returns:
             bool: True samo ako je klijent bio u stanju INCOMING.
         """
         with self.client.lock:
-
             if self.client.state != "INCOMING":
                 print("Nema dolaznog poziva.")
                 return False
@@ -163,7 +149,6 @@ class AcceptReject:
 
     # Obrada dolaznog INVITE zahtjeva
     def handle_invite(self, connection, message):
-
         """Obradi dolazni poziv i sačekaj korisničku odluku.
 
         Zvonjenje i provjeru zauzeća delegira CallRinging komponenti.
@@ -182,9 +167,7 @@ class AcceptReject:
             UnicodeError: Ako obrada UTF-8 teksta ne uspije.
             ValueError: Ako poruka ili komanda nisu prihvatljive.
         """
-        accepted = self.client.call_ringing.handle_invite(
-            connection, message
-        )
+        accepted = self.client.call_ringing.handle_invite(connection, message)
 
         if not accepted:
             return False
@@ -193,16 +176,12 @@ class AcceptReject:
         caller = message.headers.get("From")
 
         try:
-
             # Cekanje odluke korisnika
             # US-07: Koristenje zajednickog tajmera zvonjenja
             if not self.client.event.wait(timeout=RINGING_TIMEOUT):
-
                 print("Vrijeme za odgovor je isteklo.")
 
-                return self.complete_reject(
-                    connection, call_id, caller
-                )
+                return self.complete_reject(connection, call_id, caller)
 
             with self.client.lock:
                 decision = self.client.decision
@@ -215,23 +194,17 @@ class AcceptReject:
             return handler(connection, call_id, caller)
 
         finally:
-
             with self.client.lock:
-
-                should_reset = (
-                    self.client.call_id == call_id
-                    and self.client.state in ("INCOMING", "CONNECTING")
+                should_reset = self.client.call_id == call_id and self.client.state in (
+                    "INCOMING",
+                    "CONNECTING",
                 )
 
             if should_reset:
-
-                self.client.reset_call(
-                    expected_call_id=call_id
-                )
+                self.client.reset_call(expected_call_id=call_id)
 
     # Slanje potvrde prihvatanja poziva
     def complete_accept(self, connection, call_id, caller):
-
         """Pošalji 200 OK i obradi potvrdu sa iste veze.
 
         Args:
@@ -247,23 +220,16 @@ class AcceptReject:
             UnicodeError: Ako UTF-8 obrada ne uspije.
             ValueError: Ako parsiranje ili dispatch ne uspije.
         """
-        response = self.client.call_ringing.create_message(
-            "200 OK", call_id, caller
-        )
+        response = self.client.call_ringing.create_message("200 OK", call_id, caller)
 
-        self.client.call_ringing.send_message(
-            connection, response
-        )
+        self.client.call_ringing.send_message(connection, response)
 
         acknowledgment = self.receive_message(connection)
 
-        return self.client.dispatch(
-            connection, acknowledgment
-        )
+        return self.client.dispatch(connection, acknowledgment)
 
     # Slanje odgovora za odbijanje poziva
     def complete_reject(self, connection, call_id, caller):
-
         """Pošalji 603 Decline i očisti odgovarajući poziv.
 
         Args:
@@ -282,13 +248,9 @@ class AcceptReject:
             "603 Decline", call_id, caller
         )
 
-        self.client.call_ringing.send_message(
-            connection, response
-        )
+        self.client.call_ringing.send_message(connection, response)
 
-        self.client.reset_call(
-            expected_call_id=call_id
-        )
+        self.client.reset_call(expected_call_id=call_id)
 
         print("Poziv odbijen.")
 
@@ -296,7 +258,6 @@ class AcceptReject:
 
     # Centralna obrada 200 OK poruke
     def handle_ok(self, connection, message):
-
         """Usmjeri 200 OK prema trenutnoj operaciji klijenta.
 
         Args:
@@ -322,7 +283,6 @@ class AcceptReject:
 
     # Obrada potvrde prihvatanja odlaznog poziva
     def confirm_accept(self, connection, message):
-
         """Potvrdi prihvatanje odlaznog poziva slanjem ACK poruke.
 
         Args:
@@ -342,16 +302,11 @@ class AcceptReject:
         call_id = message.headers.get("Call-ID")
         peer = message.headers.get("From")
 
-        acknowledgment = self.client.call_ringing.create_message(
-            "ACK", call_id, peer
-        )
+        acknowledgment = self.client.call_ringing.create_message("ACK", call_id, peer)
 
-        self.client.call_ringing.send_message(
-            connection, acknowledgment
-        )
+        self.client.call_ringing.send_message(connection, acknowledgment)
 
         with self.client.lock:
-
             if self.client.call_id != call_id:
                 return False
 
@@ -367,7 +322,6 @@ class AcceptReject:
 
     # Obrada ACK poruke
     def handle_ack(self, connection, message):
-
         """Prevedi prihvaćen dolazni poziv u ACTIVE.
 
         Args:
@@ -382,7 +336,6 @@ class AcceptReject:
             return False
 
         with self.client.lock:
-
             if (
                 self.client.state != "CONNECTING"
                 or self.client.decision != "ACCEPT"
@@ -468,7 +421,6 @@ class AcceptReject:
 
     # Obrada neispravnog zahtjeva
     def handle_bad_request(self, connection, message):
-
         """Prikaži odbijanje zahtjeva bez promjene stanja.
 
         Args:
@@ -484,7 +436,6 @@ class AcceptReject:
 
     # Upucivanje poziva
     def make_call(self, target, address):
-
         """Uspostavi TCP vezu i obradi odgovore na odlazni poziv.
 
         Args:
@@ -503,46 +454,31 @@ class AcceptReject:
         call_id = None
 
         try:
-
-            with socket.socket(
-                socket.AF_INET,
-                socket.SOCK_STREAM
-            ) as connection:
-
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as connection:
                 # US-07: Timeout za uspostavljanje veze
                 # i prijem prvog odgovora
                 connection.settimeout(SOCKET_TIMEOUT)
 
                 connection.connect(address)
 
-                call_id = self.client.call_ringing.initiate_call(
-                    connection, target
-                )
+                call_id = self.client.call_ringing.initiate_call(connection, target)
 
                 while True:
-
                     response = self.receive_message(connection)
 
                     # US-07: Nakon 180 Ringing ostavlja se
                     # dovoljno vremena za odluku korisnika
                     if response.command == "180 Ringing":
-                        connection.settimeout(
-                            RINGING_TIMEOUT + SOCKET_TIMEOUT
-                        )
+                        connection.settimeout(RINGING_TIMEOUT + SOCKET_TIMEOUT)
                     else:
                         connection.settimeout(SOCKET_TIMEOUT)
 
-                    result = self.client.dispatch(
-                        connection, response
-                    )
+                    result = self.client.dispatch(connection, response)
 
                     with self.client.lock:
-
                         waiting = (
                             self.client.call_id == call_id
-                            and self.client.state in (
-                                "CALLING", "RINGING"
-                            )
+                            and self.client.state in ("CALLING", "RINGING")
                         )
 
                     if not waiting:
@@ -553,38 +489,28 @@ class AcceptReject:
 
         # US-07: Obrada isteka vremena cekanja
         except socket.timeout:
-
             print("Timeout: Pozvani korisnik ne odgovara.")
 
             return False
 
         except (OSError, ValueError, RuntimeError) as error:
-
             print(f"Greska pri pozivanju: {error}")
 
             return False
 
         finally:
-
             with self.client.lock:
-
                 should_reset = (
                     call_id is not None
                     and self.client.call_id == call_id
-                    and self.client.state in (
-                        "CALLING", "RINGING"
-                    )
+                    and self.client.state in ("CALLING", "RINGING")
                 )
 
             if should_reset:
-
-                self.client.reset_call(
-                    expected_call_id=call_id
-                )
+                self.client.reset_call(expected_call_id=call_id)
 
     # Obrada dolazne TCP konekcije
     def handle_connection(self, connection):
-
         """Obradi prihvaćenu vezu i zatvori je nakon handlera.
 
         Args:
@@ -598,34 +524,27 @@ class AcceptReject:
             OSError i ValueError ispisuju se prije zatvaranja veze.
         """
         with connection:
-
             try:
-
                 # US-07: Timeout dolazne TCP konekcije
                 connection.settimeout(SOCKET_TIMEOUT)
 
                 message = self.receive_message(connection)
 
-                return self.client.dispatch(
-                    connection, message
-                )
+                return self.client.dispatch(connection, message)
 
             # US-07: Obrada timeouta dolazne konekcije
             except socket.timeout:
-
                 print("Timeout: Drugi klijent ne odgovara.")
 
                 return False
 
             except (OSError, ValueError) as error:
-
                 print(f"Greska: {error}")
 
                 return False
 
     # Osluskivanje dolaznih poziva
     def listen(self, server_socket):
-
         """Prihvataj veze i obradi svaku u zasebnoj daemon niti.
 
         Args:
@@ -637,16 +556,12 @@ class AcceptReject:
             ne predstavljaju potpun mehanizam urednog gašenja.
         """
         while True:
-
             try:
-
                 connection, address = server_socket.accept()
 
             except OSError:
                 break
 
             threading.Thread(
-                target=self.handle_connection,
-                args=(connection,),
-                daemon=True
+                target=self.handle_connection, args=(connection,), daemon=True
             ).start()

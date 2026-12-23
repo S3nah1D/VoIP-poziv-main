@@ -51,15 +51,11 @@ from timeouts import SOCKET_TIMEOUT
 
 
 class HoldResume:
-
-    STATE_NAMES = {
-        "ACTIVE": "Aktivan",
-        "HELD": "Na čekanju"
-    }
+    STATE_NAMES = {"ACTIVE": "Aktivan", "HELD": "Na čekanju"}
 
     TRANSITIONS = {
         "HOLD": ("ACTIVE", "HELD", "HOLD_PENDING"),
-        "RESUME": ("HELD", "ACTIVE", "RESUME_PENDING")
+        "RESUME": ("HELD", "ACTIVE", "RESUME_PENDING"),
     }
 
     def __init__(self, client):
@@ -68,16 +64,12 @@ class HoldResume:
     # Obrada primljene HOLD poruke
     def handle_hold(self, connection, message):
 
-        return self.handle_state_change(
-            connection, message, "HOLD"
-        )
+        return self.handle_state_change(connection, message, "HOLD")
 
     # Obrada primljene RESUME poruke
     def handle_resume(self, connection, message):
 
-        return self.handle_state_change(
-            connection, message, "RESUME"
-        )
+        return self.handle_state_change(connection, message, "RESUME")
 
     # Obrada promjene stanja poziva
     def handle_state_change(self, connection, message, command):
@@ -88,7 +80,6 @@ class HoldResume:
         sender = message.headers.get("From")
 
         with self.client.lock:
-
             valid = (
                 self.client.state == expected
                 and self.client.call_id == call_id
@@ -100,35 +91,22 @@ class HoldResume:
                 self.client.state = target
 
         if not valid:
-
             response = self.client.call_ringing.create_message(
-                "400 Bad Request",
-                call_id or "0",
-                sender or "unknown"
+                "400 Bad Request", call_id or "0", sender or "unknown"
             )
 
-            self.client.call_ringing.send_message(
-                connection, response
-            )
+            self.client.call_ringing.send_message(connection, response)
 
             return False
 
-        response = self.client.call_ringing.create_message(
-            "200 OK", call_id, sender
-        )
+        response = self.client.call_ringing.create_message("200 OK", call_id, sender)
 
         try:
-            self.client.call_ringing.send_message(
-                connection, response
-            )
+            self.client.call_ringing.send_message(connection, response)
 
         except OSError:
-
             with self.client.lock:
-                if (
-                    self.client.call_id == call_id
-                    and self.client.state == target
-                ):
+                if self.client.call_id == call_id and self.client.state == target:
                     self.client.state = expected
 
             raise
@@ -153,7 +131,6 @@ class HoldResume:
         expected, target, pending = self.TRANSITIONS[command]
 
         with self.client.lock:
-
             if self.client.state != expected:
                 print("Komanda nije dozvoljena u trenutnom stanju.")
                 return False
@@ -164,24 +141,16 @@ class HoldResume:
             self.client.state = pending
 
         try:
-
             address = self.client.end_call.lookup_address(peer)
 
             if address is None:
-
                 # US-07: Povratak u pocetno stanje
                 # ako adresa drugog korisnika nije dostupna
-                self.client.reset_call(
-                    expected_call_id=call_id
-                )
+                self.client.reset_call(expected_call_id=call_id)
 
                 return False
 
-            with socket.socket(
-                socket.AF_INET,
-                socket.SOCK_STREAM
-            ) as connection:
-
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as connection:
                 # US-07: Vremensko ogranicenje mreznih operacija
                 connection.settimeout(SOCKET_TIMEOUT)
 
@@ -191,26 +160,17 @@ class HoldResume:
                     command, call_id, peer
                 )
 
-                self.client.call_ringing.send_message(
-                    connection, message
-                )
+                self.client.call_ringing.send_message(connection, message)
 
-                response = self.client.accept_reject.receive_message(
-                    connection
-                )
+                response = self.client.accept_reject.receive_message(connection)
 
-                return self.client.dispatch(
-                    connection, response
-                )
+                return self.client.dispatch(connection, response)
 
         # US-07: Obrada isteka vremena cekanja
         except socket.timeout:
-
             print("Timeout: Nema odgovora pri promjeni stanja poziva.")
 
-            self.client.reset_call(
-                expected_call_id=call_id
-            )
+            self.client.reset_call(expected_call_id=call_id)
 
             print("Stanje: Spreman")
 
@@ -218,45 +178,30 @@ class HoldResume:
 
         # US-07: Obrada prekida veze ili nedostupnosti
         except OSError as error:
-
             print(f"Greska pri promjeni stanja: {error}")
 
-            self.client.reset_call(
-                expected_call_id=call_id
-            )
+            self.client.reset_call(expected_call_id=call_id)
 
             print("Stanje: Spreman")
 
             return False
 
         except ValueError as error:
-
             print(f"Greska pri promjeni stanja: {error}")
             return False
 
         finally:
-
             with self.client.lock:
-
-                if (
-                    self.client.call_id == call_id
-                    and self.client.state == pending
-                ):
+                if self.client.call_id == call_id and self.client.state == pending:
                     self.client.state = expected
 
     # Obrada potvrde HOLD ili RESUME zahtjeva
     def handle_confirmation(self, connection, message):
 
-        pending_transitions = {
-            "HOLD_PENDING": "HELD",
-            "RESUME_PENDING": "ACTIVE"
-        }
+        pending_transitions = {"HOLD_PENDING": "HELD", "RESUME_PENDING": "ACTIVE"}
 
         with self.client.lock:
-
-            target = pending_transitions.get(
-                self.client.state
-            )
+            target = pending_transitions.get(self.client.state)
 
             valid = (
                 target is not None

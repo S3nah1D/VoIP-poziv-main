@@ -42,4 +42,3 @@ def obradi_wav(ulazni_wav, izlazni_wav, enkodiraj, dekodiraj):
         rezultat[pocetak:kraj] = dekodirani_paket[:broj_uzoraka]
 
     wavfile.write(izlazni_wav, SAMPLE_RATE, rezultat)
-

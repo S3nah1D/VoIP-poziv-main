@@ -18,7 +18,9 @@ def server(tmp_path):
 
 
 def test_register_ok(server):
-    r = server.dispatch(req("REGISTER", **{"From": "alice", "Reply-To": "127.0.0.1:6000"}))
+    r = server.dispatch(
+        req("REGISTER", **{"From": "alice", "Reply-To": "127.0.0.1:6000"})
+    )
     assert r.command == "200 OK"
     assert r.headers["To"] == "alice"
     assert r.headers["Call-ID"] == "9"
@@ -26,9 +28,14 @@ def test_register_ok(server):
     assert server.find_user("alice") == "127.0.0.1:6000"
 
 
-@pytest.mark.parametrize("headers", [
-    {"From": "alice"}, {"Reply-To": "1.1.1.1:1"}, {},
-])
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"From": "alice"},
+        {"Reply-To": "1.1.1.1:1"},
+        {},
+    ],
+)
 def test_register_missing_headers(server, headers):
     r = server.dispatch(req("REGISTER", **headers))
     assert r.command == "400 Bad Request"
@@ -85,9 +92,7 @@ def test_create_response_defaults_and_override(server):
 
 def test_handle_connection_roundtrip(server):
     conn = MagicMock()
-    conn.recv.return_value = (
-        "REGISTER\nFrom: alice\nReply-To: 127.0.0.1:1\n\n".encode()
-    )
+    conn.recv.return_value = "REGISTER\nFrom: alice\nReply-To: 127.0.0.1:1\n\n".encode()
     server.handle_connection(conn)
     sent = conn.sendall.call_args[0][0].decode()
     assert sent.startswith("200 OK")

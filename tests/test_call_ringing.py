@@ -17,6 +17,7 @@ def test_send_message(real_client, conn):
 
 # ---------- initiate_call ----------
 
+
 def test_initiate_call_ok(real_client, conn, capsys):
     call_id = real_client.call_ringing.initiate_call(conn, "bob")
     assert real_client.state == "CALLING"
@@ -57,6 +58,7 @@ def test_initiate_call_send_failure_resets(real_client):
 
 # ---------- handle_invite ----------
 
+
 def invite(**kw):
     m = msg("INVITE", call_id="c1", sender="bob", to="alice")
     m.headers.update(kw)
@@ -75,7 +77,11 @@ def test_handle_invite_busy_keeps_existing_call(real_client, conn):
     real_client.state, real_client.call_id, real_client.peer = "ACTIVE", "old", "eve"
     assert real_client.call_ringing.handle_invite(conn, invite()) is False
     assert conn.sent_commands() == ["486 Busy Here"]
-    assert (real_client.state, real_client.call_id, real_client.peer) == ("ACTIVE", "old", "eve")
+    assert (real_client.state, real_client.call_id, real_client.peer) == (
+        "ACTIVE",
+        "old",
+        "eve",
+    )
 
 
 def test_handle_invite_missing_headers(real_client, conn):
@@ -101,6 +107,7 @@ def test_handle_invite_send_failure_resets(real_client):
 
 
 # ---------- handle_ringing ----------
+
 
 def outgoing(client, state="CALLING"):
     client.state, client.call_id, client.peer = state, "c9", "bob"

@@ -1,4 +1,3 @@
-
 """VoIP klijent za registraciju i upravljanje stanjem poziva.
 
 Klasa VoIPClient čuva identitet korisnika, adresu registrara
@@ -41,15 +40,14 @@ import socket
 import threading
 import time
 
-from call_ringing import CallRinging
 from accept_reject import AcceptReject
+from call_ringing import CallRinging
 from end_call import EndCall
 from hold_resume import HoldResume
 from sip import SIPMessage
 
 # US-07: Uvoz vremenskog ogranicenja
 from timeouts import SOCKET_TIMEOUT
-
 
 REGISTRAR_IP = "127.0.0.1"
 REGISTRAR_PORT = 5060
@@ -176,25 +174,18 @@ class VoIPClient:
                 socket.AF_INET,
                 socket.SOCK_STREAM,
             ) as connection:
-
                 # US-07: Vremensko ogranicenje mreznih operacija
                 connection.settimeout(SOCKET_TIMEOUT)
 
                 connection.connect(self.registrar_address)
-                connection.sendall(
-                    message.serialize().encode("utf-8")
-                )
+                connection.sendall(message.serialize().encode("utf-8"))
 
                 raw_response = connection.recv(1024)
 
             if not raw_response:
-                raise ConnectionError(
-                    "Registrar je zatvorio vezu bez odgovora."
-                )
+                raise ConnectionError("Registrar je zatvorio vezu bez odgovora.")
 
-            return SIPMessage.parse(
-                raw_response.decode("utf-8")
-            )
+            return SIPMessage.parse(raw_response.decode("utf-8"))
 
         # US-07: Obrada isteka vremena cekanja
         except socket.timeout:
@@ -230,10 +221,7 @@ class VoIPClient:
                 "Seq": "1",
                 "From": self.username,
                 "To": "registrar",
-                "Reply-To": (
-                    f"{self.listening_host}:"
-                    f"{self.listening_port}"
-                ),
+                "Reply-To": (f"{self.listening_host}:{self.listening_port}"),
             },
             body="",
         )
@@ -298,10 +286,7 @@ class VoIPClient:
         handler = self.handlers.get(message.command)
 
         if handler is None:
-            raise ValueError(
-                f"Nepodržana signalizacijska poruka: "
-                f"{message.command}"
-            )
+            raise ValueError(f"Nepodržana signalizacijska poruka: {message.command}")
 
         return handler(connection, message)
 
@@ -327,9 +312,7 @@ class VoIPClient:
             return "00:00:00"
 
         # Racunanje proteklog vremena u sekundama
-        duration = int(
-            time.monotonic() - start_time
-        )
+        duration = int(time.monotonic() - start_time)
 
         # Pretvaranje sekundi u sate, minute i sekunde
         hours, remainder = divmod(duration, 3600)
@@ -360,18 +343,12 @@ class VoIPClient:
             odvojeno upravlja njihovim životnim ciklusom.
         """
         with self.lock:
-            if (
-                expected_call_id is not None
-                and self.call_id != expected_call_id
-            ):
+            if expected_call_id is not None and self.call_id != expected_call_id:
                 return False
 
             # US-07: Ispis ukupnog trajanja poziva
             if self.call_start_time is not None:
-                print(
-                    f"Ukupno trajanje poziva: "
-                    f"{self.get_call_duration()}"
-                )
+                print(f"Ukupno trajanje poziva: {self.get_call_duration()}")
 
             # US-07: Zaustavljanje i resetovanje tajmera
             self.call_start_time = None

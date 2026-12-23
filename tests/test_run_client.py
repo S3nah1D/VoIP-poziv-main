@@ -29,13 +29,16 @@ def test_parse_args_custom():
     assert (a.port, a.registrar_port) == (7000, 6000)
 
 
-@pytest.mark.parametrize("line,target,method", [
-    ("accept", "accept_reject", "accept_call"),
-    ("reject", "accept_reject", "reject_call"),
-    ("hold", "hold_resume", "hold_call"),
-    ("resume", "hold_resume", "resume_call"),
-    ("end", "end_call", "end_call"),
-])
+@pytest.mark.parametrize(
+    "line,target,method",
+    [
+        ("accept", "accept_reject", "accept_call"),
+        ("reject", "accept_reject", "reject_call"),
+        ("hold", "hold_resume", "hold_call"),
+        ("resume", "hold_resume", "resume_call"),
+        ("end", "end_call", "end_call"),
+    ],
+)
 def test_simple_commands(cl, line, target, method):
     assert run_client.run_command(cl, line) is True
     getattr(getattr(cl, target), method).assert_called_once()
@@ -69,14 +72,18 @@ def test_call_starts_thread(cl):
         run_client.run_command(cl, "call bob")
     T.assert_called_once_with(
         target=cl.accept_reject.make_call,
-        args=("bob", ("127.0.0.1", 7000)), daemon=True)
+        args=("bob", ("127.0.0.1", 7000)),
+        daemon=True,
+    )
     T.return_value.start.assert_called_once()
 
 
 def test_call_prompts_for_target(cl):
     cl.end_call.lookup_address.return_value = ("h", 1)
-    with patch("builtins.input", return_value="bob"), \
-         patch("run_client.threading.Thread"):
+    with (
+        patch("builtins.input", return_value="bob"),
+        patch("run_client.threading.Thread"),
+    ):
         run_client.run_command(cl, "call")
     cl.end_call.lookup_address.assert_called_once_with("bob")
 
@@ -108,6 +115,7 @@ def test_call_registrar_down(cl, capsys):
 
 # ---------- main ----------
 
+
 def run_main(register_result=None, register_error=None, inputs=("exit",)):
     server = MagicMock()
     server.getsockname.return_value = ("127.0.0.1", 6001)
@@ -116,11 +124,13 @@ def run_main(register_result=None, register_error=None, inputs=("exit",)):
         vc.register_user.side_effect = register_error
     else:
         vc.register_user.return_value = register_result
-    with patch.object(sys, "argv", ["run_client.py", "alice"]), \
-         patch("run_client.socket.socket", return_value=server), \
-         patch("run_client.VoIPClient", return_value=vc), \
-         patch("run_client.threading.Thread") as T, \
-         patch("builtins.input", side_effect=list(inputs)):
+    with (
+        patch.object(sys, "argv", ["run_client.py", "alice"]),
+        patch("run_client.socket.socket", return_value=server),
+        patch("run_client.VoIPClient", return_value=vc),
+        patch("run_client.threading.Thread") as T,
+        patch("builtins.input", side_effect=list(inputs)),
+    ):
         code = run_client.main()
     return code, server, vc, T
 

@@ -3,12 +3,15 @@ import pytest
 from g711 import encode_alaw, linear_to_alaw
 
 
-@pytest.mark.parametrize("sample,expected", [
-    (0, 0xD5),        # tišina
-    (-1, 0x55),
-    (32767, 0xAA),    # maksimum
-    (-32768, 0x2A),   # minimum
-])
+@pytest.mark.parametrize(
+    "sample,expected",
+    [
+        (0, 0xD5),  # tišina
+        (-1, 0x55),
+        (32767, 0xAA),  # maksimum
+        (-32768, 0x2A),  # minimum
+    ],
+)
 def test_known_values(sample, expected):
     assert linear_to_alaw(sample) == expected
 
@@ -34,12 +37,14 @@ def test_monotonic_segments():
     # veća amplituda -> veći segment (bitovi 4-6 nakon uklanjanja XOR)
     def seg(s):
         return ((linear_to_alaw(s) ^ 0x55) >> 4) & 0x07
+
     assert seg(10) == 0
     assert seg(300) == 1
     assert seg(600) == 2
     assert seg(30000) == 7
     assert [seg(s) for s in (10, 300, 600, 1200, 30000)] == sorted(
-        seg(s) for s in (10, 300, 600, 1200, 30000))
+        seg(s) for s in (10, 300, 600, 1200, 30000)
+    )
 
 
 def test_encode_alaw():

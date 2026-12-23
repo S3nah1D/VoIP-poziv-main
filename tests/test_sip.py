@@ -57,4 +57,7 @@ def test_roundtrip():
     original = SIPMessage("INVITE", {"Call-ID": "7", "From": "a"}, "sdp")
     copy = SIPMessage.parse(original.serialize())
     assert (copy.command, copy.headers, copy.body) == (
-        original.command, original.headers, original.body)
+        original.command,
+        original.headers,
+        original.body,
+    )

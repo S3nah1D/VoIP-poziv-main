@@ -89,9 +89,7 @@ class CallRinging:
             Metoda ne zatvara vezu. Ona je potrebna i za
             nastavak uspostavljanja poziva.
         """
-        connection.sendall(
-            message.serialize().encode("utf-8")
-        )
+        connection.sendall(message.serialize().encode("utf-8"))
 
     def initiate_call(self, connection, target_user):
         """Pošalji INVITE i evidentiraj odlazni poziv.
@@ -243,12 +241,9 @@ class CallRinging:
         with self.client.lock:
             matches_call = (
                 self.client.call_id is not None
-                and message.headers.get("Call-ID")
-                == self.client.call_id
-                and message.headers.get("From")
-                == self.client.peer
-                and message.headers.get("To")
-                == self.client.username
+                and message.headers.get("Call-ID") == self.client.call_id
+                and message.headers.get("From") == self.client.peer
+                and message.headers.get("To") == self.client.username
             )
 
             allowed_state = self.client.state in (

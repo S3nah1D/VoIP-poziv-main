@@ -1,4 +1,3 @@
-
 """Registrar za registraciju i pronalaženje VoIP korisnika.
 
 Registrar obrađuje REGISTER i LOOKUP zahtjeve preko TCP-a.
@@ -42,7 +41,6 @@ from sip import SIPMessage
 
 # US-07: Uvoz vremenskog ogranicenja
 from timeouts import SOCKET_TIMEOUT
-
 
 # Loopback adresa omogućava testiranje na jednom računaru.
 # Za LAN rad potrebno je posebno podesiti adresu slušanja
@@ -108,8 +106,7 @@ class RegistrarServer:
     def save_user(self, username, address):
         """Upiši korisnika ili ažuriraj njegovu adresu."""
         self.execute(
-            "INSERT OR REPLACE INTO korisnici (username, adresa) "
-            "VALUES (?, ?)",
+            "INSERT OR REPLACE INTO korisnici (username, adresa) VALUES (?, ?)",
             (username, address),
         )
 
@@ -199,10 +196,7 @@ class RegistrarServer:
 
         self.save_user(username, reply_to)
 
-        print(
-            f"[REGISTRAR] Registrovan korisnik: {username} "
-            f"sa adrese {reply_to}"
-        )
+        print(f"[REGISTRAR] Registrovan korisnik: {username} sa adrese {reply_to}")
 
         return self.create_response(
             message,
@@ -238,20 +232,14 @@ class RegistrarServer:
         address = self.find_user(target)
 
         if address is None:
-            print(
-                f"[REGISTRAR] {sender} traži {target} "
-                "-> Korisnik nije registrovan"
-            )
+            print(f"[REGISTRAR] {sender} traži {target} -> Korisnik nije registrovan")
             return self.create_response(
                 message,
                 "404 Not Found",
                 {"Message": "Korisnik nije registrovan"},
             )
 
-        print(
-            f"[REGISTRAR] {sender} traži {target} "
-            f"-> Pronađen na {address}"
-        )
+        print(f"[REGISTRAR] {sender} traži {target} -> Pronađen na {address}")
 
         return self.create_response(
             message,
@@ -308,9 +296,7 @@ class RegistrarServer:
         message = SIPMessage.parse(raw_data.decode("utf-8"))
         response = self.dispatch(message)
 
-        connection.sendall(
-            response.serialize().encode("utf-8")
-        )
+        connection.sendall(response.serialize().encode("utf-8"))
 
     def start(self):
         """Pokreni TCP server i obrađuj dolazne veze redom.
@@ -344,10 +330,7 @@ class RegistrarServer:
             server.bind((self.host, self.port))
             server.listen(5)
 
-            print(
-                f"[REGISTRAR] Pokrenut na "
-                f"{self.host}:{self.port}, čeka poruke..."
-            )
+            print(f"[REGISTRAR] Pokrenut na {self.host}:{self.port}, čeka poruke...")
 
             try:
                 while True:
@@ -364,8 +347,7 @@ class RegistrarServer:
                         # US-07: Obrada isteka vremena cekanja
                         except socket.timeout:
                             print(
-                                f"[REGISTRAR] Timeout: "
-                                f"Klijent {address} ne odgovara."
+                                f"[REGISTRAR] Timeout: Klijent {address} ne odgovara."
                             )
 
                         except (
